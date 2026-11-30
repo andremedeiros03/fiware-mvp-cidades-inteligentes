@@ -1,0 +1,1586 @@
+{
+  "source": "OpenStreetMap + CrateDB",
+  "synthetic_data": true,
+  "analysis_type": "historical_route_demo",
+  "observation_timestamps": [
+    "2026-11-27T10:05:00.000Z"
+  ],
+  "observed_at_local": "2026-11-27T07:05:00-03:00",
+  "start": "2026-11-27T00:00:00-03:00",
+  "end_exclusive": "2026-12-04T00:00:00-03:00",
+  "complete_valid_snapshots": 2015,
+  "snapshots_examined": 1,
+  "candidate_pairs": 481,
+  "congested_sensors": 15,
+  "expected_sensors": 15,
+  "origin": {
+    "node": 503422528,
+    "latitude": -5.8153365,
+    "longitude": -35.2059854
+  },
+  "destination": {
+    "node": 503426482,
+    "latitude": -5.8182028,
+    "longitude": -35.2070393
+  },
+  "coverage": {
+    "total_edges": 6127,
+    "updated_edges": 15,
+    "reference_edges": 6112,
+    "invalid_speed_sensors": []
+  },
+  "time_saved_s": 54.53,
+  "time_saved_min": 0.91,
+  "route_changed": true,
+  "recommended": "dynamic",
+  "routes": {
+    "shortest": {
+      "criterion": "length",
+      "nodes": [
+        503422528,
+        2153360780,
+        502752687,
+        502752688,
+        504801697,
+        504801695,
+        504801696,
+        504799338,
+        504799487,
+        503426482
+      ],
+      "distance_m": 970.6,
+      "reference_time_s": 91.84,
+      "dynamic_time_s": 149.77,
+      "reference_time_min": 1.53,
+      "dynamic_time_min": 2.5,
+      "monitored_edges": 1,
+      "congested_edges": 1,
+      "monitored_distance_pct": 32.76,
+      "geojson": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2059854,
+                  -5.8153365
+                ],
+                [
+                  -35.2058988,
+                  -5.8153693
+                ],
+                [
+                  -35.2058667,
+                  -5.8153814
+                ],
+                [
+                  -35.2048502,
+                  -5.8157688
+                ],
+                [
+                  -35.2039723,
+                  -5.8160944
+                ],
+                [
+                  -35.2032949,
+                  -5.8163425
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-503422528-2153360780-0",
+              "road_name": "Avenida Antônio Basílio",
+              "length_m": 317.9623415587162,
+              "speed_kph": 13.3,
+              "reference_time_s": 28.137,
+              "dynamic_time_s": 86.065,
+              "traffic_source": "observed",
+              "congested": true
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2032949,
+                  -5.8163425
+                ],
+                [
+                  -35.2033369,
+                  -5.8164581
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-2153360780-502752687-0",
+              "road_name": "Avenida Rui Barbosa",
+              "length_m": 13.668062284994713,
+              "speed_kph": 40.68181818181818,
+              "reference_time_s": 1.21,
+              "dynamic_time_s": 1.21,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2033369,
+                  -5.8164581
+                ],
+                [
+                  -35.2033715,
+                  -5.816553
+                ],
+                [
+                  -35.2034361,
+                  -5.8167304
+                ],
+                [
+                  -35.2035155,
+                  -5.8169389
+                ],
+                [
+                  -35.2037097,
+                  -5.8174112
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-502752687-502752688-0",
+              "road_name": "Avenida Rui Barbosa",
+              "length_m": 113.7393956051165,
+              "speed_kph": 40.68181818181818,
+              "reference_time_s": 10.065,
+              "dynamic_time_s": 10.065,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2037097,
+                  -5.8174112
+                ],
+                [
+                  -35.2039345,
+                  -5.8180093
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-502752688-504801697-0",
+              "road_name": "Avenida Rui Barbosa",
+              "length_m": 71.00303900960806,
+              "speed_kph": 40.68181818181818,
+              "reference_time_s": 6.283,
+              "dynamic_time_s": 6.283,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2039345,
+                  -5.8180093
+                ],
+                [
+                  -35.2041565,
+                  -5.8179323
+                ],
+                [
+                  -35.2048169,
+                  -5.8177032
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-504801697-504801695-0",
+              "road_name": "Rua Desembargador Carlos Augusto",
+              "length_m": 103.37713365215747,
+              "speed_kph": 31.85185185185185,
+              "reference_time_s": 11.684,
+              "dynamic_time_s": 11.684,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2048169,
+                  -5.8177032
+                ],
+                [
+                  -35.2050394,
+                  -5.8182898
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-504801695-504801696-0",
+              "road_name": "Rua Professor Antônio Campos",
+              "length_m": 69.7164889760828,
+              "speed_kph": 31.85185185185185,
+              "reference_time_s": 7.88,
+              "dynamic_time_s": 7.88,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2050394,
+                  -5.8182898
+                ],
+                [
+                  -35.2052519,
+                  -5.8188789
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-504801696-504799338-0",
+              "road_name": "Rua Professor Antônio Campos",
+              "length_m": 69.5952394313912,
+              "speed_kph": 31.85185185185185,
+              "reference_time_s": 7.866,
+              "dynamic_time_s": 7.866,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2052519,
+                  -5.8188789
+                ],
+                [
+                  -35.206117,
+                  -5.8185494
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-504799338-504799487-0",
+              "road_name": "Avenida Nascimento de Castro",
+              "length_m": 102.47313890932583,
+              "speed_kph": 40.68181818181818,
+              "reference_time_s": 9.068,
+              "dynamic_time_s": 9.068,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.206117,
+                  -5.8185494
+                ],
+                [
+                  -35.2064536,
+                  -5.8184219
+                ],
+                [
+                  -35.2069357,
+                  -5.8182404
+                ],
+                [
+                  -35.2069698,
+                  -5.8182276
+                ],
+                [
+                  -35.2070393,
+                  -5.8182028
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-504799487-503426482-0",
+              "road_name": "Avenida Nascimento de Castro",
+              "length_m": 109.06473823536047,
+              "speed_kph": 40.68181818181818,
+              "reference_time_s": 9.651,
+              "dynamic_time_s": 9.651,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          }
+        ]
+      }
+    },
+    "reference": {
+      "criterion": "reference_time_s",
+      "nodes": [
+        503422528,
+        2153360780,
+        502752687,
+        502752688,
+        504801697,
+        504801698,
+        7189196889,
+        503426480,
+        7187154563,
+        504799338,
+        504799487,
+        503426482
+      ],
+      "distance_m": 974.5,
+      "reference_time_s": 86.23,
+      "dynamic_time_s": 144.16,
+      "reference_time_min": 1.44,
+      "dynamic_time_min": 2.4,
+      "monitored_edges": 1,
+      "congested_edges": 1,
+      "monitored_distance_pct": 32.63,
+      "geojson": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2059854,
+                  -5.8153365
+                ],
+                [
+                  -35.2058988,
+                  -5.8153693
+                ],
+                [
+                  -35.2058667,
+                  -5.8153814
+                ],
+                [
+                  -35.2048502,
+                  -5.8157688
+                ],
+                [
+                  -35.2039723,
+                  -5.8160944
+                ],
+                [
+                  -35.2032949,
+                  -5.8163425
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-503422528-2153360780-0",
+              "road_name": "Avenida Antônio Basílio",
+              "length_m": 317.9623415587162,
+              "speed_kph": 13.3,
+              "reference_time_s": 28.137,
+              "dynamic_time_s": 86.065,
+              "traffic_source": "observed",
+              "congested": true
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2032949,
+                  -5.8163425
+                ],
+                [
+                  -35.2033369,
+                  -5.8164581
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-2153360780-502752687-0",
+              "road_name": "Avenida Rui Barbosa",
+              "length_m": 13.668062284994713,
+              "speed_kph": 40.68181818181818,
+              "reference_time_s": 1.21,
+              "dynamic_time_s": 1.21,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2033369,
+                  -5.8164581
+                ],
+                [
+                  -35.2033715,
+                  -5.816553
+                ],
+                [
+                  -35.2034361,
+                  -5.8167304
+                ],
+                [
+                  -35.2035155,
+                  -5.8169389
+                ],
+                [
+                  -35.2037097,
+                  -5.8174112
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-502752687-502752688-0",
+              "road_name": "Avenida Rui Barbosa",
+              "length_m": 113.7393956051165,
+              "speed_kph": 40.68181818181818,
+              "reference_time_s": 10.065,
+              "dynamic_time_s": 10.065,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2037097,
+                  -5.8174112
+                ],
+                [
+                  -35.2039345,
+                  -5.8180093
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-502752688-504801697-0",
+              "road_name": "Avenida Rui Barbosa",
+              "length_m": 71.00303900960806,
+              "speed_kph": 40.68181818181818,
+              "reference_time_s": 6.283,
+              "dynamic_time_s": 6.283,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2039345,
+                  -5.8180093
+                ],
+                [
+                  -35.2040087,
+                  -5.8182107
+                ],
+                [
+                  -35.2041596,
+                  -5.8186214
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-504801697-504801698-0",
+              "road_name": "Avenida Rui Barbosa",
+              "length_m": 72.47461230268466,
+              "speed_kph": 40.68181818181818,
+              "reference_time_s": 6.413,
+              "dynamic_time_s": 6.413,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2041596,
+                  -5.8186214
+                ],
+                [
+                  -35.2042128,
+                  -5.8187615
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-504801698-7189196889-0",
+              "road_name": "Avenida Rui Barbosa",
+              "length_m": 16.652985207345317,
+              "speed_kph": 40.68181818181818,
+              "reference_time_s": 1.474,
+              "dynamic_time_s": 1.474,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2042128,
+                  -5.8187615
+                ],
+                [
+                  -35.2042563,
+                  -5.818876
+                ],
+                [
+                  -35.2043566,
+                  -5.8191404
+                ],
+                [
+                  -35.2043794,
+                  -5.8192005
+                ],
+                [
+                  -35.2043876,
+                  -5.8192205
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-7189196889-503426480-0",
+              "road_name": "Avenida Rui Barbosa",
+              "length_m": 54.579569146279226,
+              "speed_kph": 40.68181818181818,
+              "reference_time_s": 4.83,
+              "dynamic_time_s": 4.83,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2043876,
+                  -5.8192205
+                ],
+                [
+                  -35.204432,
+                  -5.819203
+                ],
+                [
+                  -35.2047571,
+                  -5.8190744
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-503426480-7187154563-0",
+              "road_name": "Avenida Nascimento de Castro",
+              "length_m": 43.98492947583562,
+              "speed_kph": 40.68181818181818,
+              "reference_time_s": 3.892,
+              "dynamic_time_s": 3.892,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2047571,
+                  -5.8190744
+                ],
+                [
+                  -35.2052519,
+                  -5.8188789
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-7187154563-504799338-0",
+              "road_name": "Avenida Nascimento de Castro",
+              "length_m": 58.894640960879265,
+              "speed_kph": 40.68181818181818,
+              "reference_time_s": 5.212,
+              "dynamic_time_s": 5.212,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2052519,
+                  -5.8188789
+                ],
+                [
+                  -35.206117,
+                  -5.8185494
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-504799338-504799487-0",
+              "road_name": "Avenida Nascimento de Castro",
+              "length_m": 102.47313890932583,
+              "speed_kph": 40.68181818181818,
+              "reference_time_s": 9.068,
+              "dynamic_time_s": 9.068,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.206117,
+                  -5.8185494
+                ],
+                [
+                  -35.2064536,
+                  -5.8184219
+                ],
+                [
+                  -35.2069357,
+                  -5.8182404
+                ],
+                [
+                  -35.2069698,
+                  -5.8182276
+                ],
+                [
+                  -35.2070393,
+                  -5.8182028
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-504799487-503426482-0",
+              "road_name": "Avenida Nascimento de Castro",
+              "length_m": 109.06473823536047,
+              "speed_kph": 40.68181818181818,
+              "reference_time_s": 9.651,
+              "dynamic_time_s": 9.651,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          }
+        ]
+      }
+    },
+    "dynamic": {
+      "criterion": "dynamic_time_s",
+      "nodes": [
+        503422528,
+        504801845,
+        504801829,
+        504801823,
+        504801822,
+        501969363,
+        501969159,
+        501969167,
+        501969356,
+        505552550,
+        505552907,
+        505552852,
+        503422525,
+        596783257,
+        7190136062,
+        505552833,
+        505537131,
+        505552748,
+        503426485,
+        503426539,
+        1430615555,
+        504801608,
+        502752737,
+        560213463,
+        504799479,
+        504800093,
+        596783225,
+        503426482
+      ],
+      "distance_m": 1611.11,
+      "reference_time_s": 89.63,
+      "dynamic_time_s": 89.63,
+      "reference_time_min": 1.49,
+      "dynamic_time_min": 1.49,
+      "monitored_edges": 0,
+      "congested_edges": 0,
+      "monitored_distance_pct": 0.0,
+      "geojson": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2059854,
+                  -5.8153365
+                ],
+                [
+                  -35.205947,
+                  -5.8152298
+                ],
+                [
+                  -35.205784,
+                  -5.8147714
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-503422528-504801845-0",
+              "road_name": "Avenida Senador Salgado Filho",
+              "length_m": 66.6692549727925,
+              "speed_kph": 65.0,
+              "reference_time_s": 3.692,
+              "dynamic_time_s": 3.692,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.205784,
+                  -5.8147714
+                ],
+                [
+                  -35.2055729,
+                  -5.814195
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-504801845-504801829-0",
+              "road_name": "Avenida Senador Salgado Filho",
+              "length_m": 68.21460920832818,
+              "speed_kph": 65.0,
+              "reference_time_s": 3.778,
+              "dynamic_time_s": 3.778,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2055729,
+                  -5.814195
+                ],
+                [
+                  -35.2054252,
+                  -5.8137816
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-504801829-504801823-0",
+              "road_name": "Avenida Senador Salgado Filho",
+              "length_m": 48.78550347384288,
+              "speed_kph": 65.0,
+              "reference_time_s": 2.702,
+              "dynamic_time_s": 2.702,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2054252,
+                  -5.8137816
+                ],
+                [
+                  -35.2052933,
+                  -5.8134136
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-504801823-504801822-0",
+              "road_name": "Avenida Senador Salgado Filho",
+              "length_m": 43.44343792750772,
+              "speed_kph": 65.0,
+              "reference_time_s": 2.406,
+              "dynamic_time_s": 2.406,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2052933,
+                  -5.8134136
+                ],
+                [
+                  -35.2051091,
+                  -5.8129452
+                ],
+                [
+                  -35.2050759,
+                  -5.8128596
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-504801822-501969363-0",
+              "road_name": "Avenida Senador Salgado Filho",
+              "length_m": 66.13022453810039,
+              "speed_kph": 65.0,
+              "reference_time_s": 3.663,
+              "dynamic_time_s": 3.663,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2050759,
+                  -5.8128596
+                ],
+                [
+                  -35.2050613,
+                  -5.8128181
+                ],
+                [
+                  -35.2050319,
+                  -5.8127355
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-501969363-501969159-0",
+              "road_name": "Avenida Senador Salgado Filho",
+              "length_m": 14.632615279754994,
+              "speed_kph": 65.0,
+              "reference_time_s": 0.81,
+              "dynamic_time_s": 0.81,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2050319,
+                  -5.8127355
+                ],
+                [
+                  -35.2051263,
+                  -5.8127001
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-501969159-501969167-0",
+              "road_name": "Avenida Nevaldo Rocha",
+              "length_m": 11.16008485924871,
+              "speed_kph": 65.0,
+              "reference_time_s": 0.618,
+              "dynamic_time_s": 0.618,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2051263,
+                  -5.8127001
+                ],
+                [
+                  -35.2051582,
+                  -5.8127863
+                ],
+                [
+                  -35.2051721,
+                  -5.8128244
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-501969167-501969356-0",
+              "road_name": "Avenida Senador Salgado Filho",
+              "length_m": 14.720941047010752,
+              "speed_kph": 65.0,
+              "reference_time_s": 0.815,
+              "dynamic_time_s": 0.815,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2051721,
+                  -5.8128244
+                ],
+                [
+                  -35.2052052,
+                  -5.8129074
+                ],
+                [
+                  -35.2054023,
+                  -5.813422
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-501969356-505552550-0",
+              "road_name": "Avenida Senador Salgado Filho",
+              "length_m": 71.16340502942482,
+              "speed_kph": 65.0,
+              "reference_time_s": 3.941,
+              "dynamic_time_s": 3.941,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2054023,
+                  -5.813422
+                ],
+                [
+                  -35.2056243,
+                  -5.8140402
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-505552550-505552907-0",
+              "road_name": "Avenida Senador Salgado Filho",
+              "length_m": 72.99595667899908,
+              "speed_kph": 65.0,
+              "reference_time_s": 4.043,
+              "dynamic_time_s": 4.043,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2056243,
+                  -5.8140402
+                ],
+                [
+                  -35.205852,
+                  -5.8147114
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-505552907-505552852-0",
+              "road_name": "Avenida Senador Salgado Filho",
+              "length_m": 78.77013167191903,
+              "speed_kph": 65.0,
+              "reference_time_s": 4.363,
+              "dynamic_time_s": 4.363,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.205852,
+                  -5.8147114
+                ],
+                [
+                  -35.2059641,
+                  -5.8150208
+                ],
+                [
+                  -35.2060285,
+                  -5.8151985
+                ],
+                [
+                  -35.2060373,
+                  -5.8152242
+                ],
+                [
+                  -35.2060647,
+                  -5.8153039
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-505552852-503422525-0",
+              "road_name": "Avenida Senador Salgado Filho",
+              "length_m": 69.96011737015657,
+              "speed_kph": 65.0,
+              "reference_time_s": 3.875,
+              "dynamic_time_s": 3.875,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2060647,
+                  -5.8153039
+                ],
+                [
+                  -35.2061092,
+                  -5.815433
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-503422525-596783257-0",
+              "road_name": "Avenida Senador Salgado Filho",
+              "length_m": 15.175880421447976,
+              "speed_kph": 65.0,
+              "reference_time_s": 0.841,
+              "dynamic_time_s": 0.841,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2061092,
+                  -5.815433
+                ],
+                [
+                  -35.2061558,
+                  -5.8155532
+                ],
+                [
+                  -35.2064454,
+                  -5.8163048
+                ],
+                [
+                  -35.2064603,
+                  -5.8163446
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-596783257-7190136062-0",
+              "road_name": "Avenida Senador Salgado Filho",
+              "length_m": 108.55193426789789,
+              "speed_kph": 65.0,
+              "reference_time_s": 6.012,
+              "dynamic_time_s": 6.012,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2064603,
+                  -5.8163446
+                ],
+                [
+                  -35.2064784,
+                  -5.816392
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-7190136062-505552833-0",
+              "road_name": "Avenida Senador Salgado Filho",
+              "length_m": 5.638155989075824,
+              "speed_kph": 65.0,
+              "reference_time_s": 0.312,
+              "dynamic_time_s": 0.312,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2064784,
+                  -5.816392
+                ],
+                [
+                  -35.2067821,
+                  -5.8172332
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-505552833-505537131-0",
+              "road_name": "Avenida Senador Salgado Filho",
+              "length_m": 99.387740508092,
+              "speed_kph": 65.0,
+              "reference_time_s": 5.505,
+              "dynamic_time_s": 5.505,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2067821,
+                  -5.8172332
+                ],
+                [
+                  -35.206809,
+                  -5.8173092
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-505537131-505552748-0",
+              "road_name": "Avenida Senador Salgado Filho",
+              "length_m": 8.959437383840514,
+              "speed_kph": 65.0,
+              "reference_time_s": 0.496,
+              "dynamic_time_s": 0.496,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.206809,
+                  -5.8173092
+                ],
+                [
+                  -35.2068805,
+                  -5.8175104
+                ],
+                [
+                  -35.2069813,
+                  -5.8177795
+                ],
+                [
+                  -35.2070478,
+                  -5.8179641
+                ],
+                [
+                  -35.2070944,
+                  -5.8180933
+                ],
+                [
+                  -35.207112,
+                  -5.8181401
+                ],
+                [
+                  -35.2071231,
+                  -5.8181721
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-505552748-503426485-0",
+              "road_name": "Avenida Senador Salgado Filho",
+              "length_m": 102.05085051910919,
+              "speed_kph": 65.0,
+              "reference_time_s": 5.652,
+              "dynamic_time_s": 5.652,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2071231,
+                  -5.8181721
+                ],
+                [
+                  -35.2071684,
+                  -5.8182932
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-503426485-503426539-0",
+              "road_name": "Avenida Senador Salgado Filho",
+              "length_m": 14.367941747318303,
+              "speed_kph": 65.0,
+              "reference_time_s": 0.796,
+              "dynamic_time_s": 0.796,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2071684,
+                  -5.8182932
+                ],
+                [
+                  -35.2071941,
+                  -5.8183614
+                ],
+                [
+                  -35.2072576,
+                  -5.8185387
+                ],
+                [
+                  -35.207393,
+                  -5.8189056
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-503426539-1430615555-0",
+              "road_name": "Avenida Senador Salgado Filho",
+              "length_m": 72.48795599047939,
+              "speed_kph": 65.0,
+              "reference_time_s": 4.015,
+              "dynamic_time_s": 4.015,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.207393,
+                  -5.8189056
+                ],
+                [
+                  -35.2075855,
+                  -5.8194573
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-1430615555-504801608-0",
+              "road_name": "Avenida Senador Salgado Filho",
+              "length_m": 64.93718718670182,
+              "speed_kph": 65.0,
+              "reference_time_s": 3.597,
+              "dynamic_time_s": 3.597,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2075855,
+                  -5.8194573
+                ],
+                [
+                  -35.2076168,
+                  -5.8195347
+                ],
+                [
+                  -35.2076706,
+                  -5.8196792
+                ],
+                [
+                  -35.2076978,
+                  -5.8197524
+                ],
+                [
+                  -35.2078604,
+                  -5.8201797
+                ],
+                [
+                  -35.2079887,
+                  -5.8205323
+                ],
+                [
+                  -35.2080467,
+                  -5.8206918
+                ],
+                [
+                  -35.2080661,
+                  -5.8207449
+                ],
+                [
+                  -35.2081025,
+                  -5.8208349
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-504801608-502752737-0",
+              "road_name": "Avenida Senador Salgado Filho",
+              "length_m": 163.5208624744631,
+              "speed_kph": 65.0,
+              "reference_time_s": 9.057,
+              "dynamic_time_s": 9.057,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2081025,
+                  -5.8208349
+                ],
+                [
+                  -35.2080099,
+                  -5.8208895
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-502752737-560213463-0",
+              "road_name": "Avenida Amintas Barros",
+              "length_m": 11.907598212079671,
+              "speed_kph": 40.68181818181818,
+              "reference_time_s": 1.054,
+              "dynamic_time_s": 1.054,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2080099,
+                  -5.8208895
+                ],
+                [
+                  -35.2079155,
+                  -5.8206368
+                ],
+                [
+                  -35.2078691,
+                  -5.8205126
+                ],
+                [
+                  -35.2076954,
+                  -5.8200296
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-560213463-504799479-0",
+              "road_name": "Avenida Senador Salgado Filho",
+              "length_m": 101.7512159962354,
+              "speed_kph": 65.0,
+              "reference_time_s": 5.635,
+              "dynamic_time_s": 5.635,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2076954,
+                  -5.8200296
+                ],
+                [
+                  -35.2075996,
+                  -5.8197681
+                ],
+                [
+                  -35.207391,
+                  -5.8191871
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-504799479-504800093-0",
+              "road_name": "Avenida Senador Salgado Filho",
+              "length_m": 99.55034856802287,
+              "speed_kph": 65.0,
+              "reference_time_s": 5.514,
+              "dynamic_time_s": 5.514,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.207391,
+                  -5.8191871
+                ],
+                [
+                  -35.2073226,
+                  -5.819007
+                ],
+                [
+                  -35.207106,
+                  -5.8183899
+                ],
+                [
+                  -35.2070879,
+                  -5.8183285
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-504800093-596783225-0",
+              "road_name": "Avenida Senador Salgado Filho",
+              "length_m": 101.20452989467688,
+              "speed_kph": 65.0,
+              "reference_time_s": 5.605,
+              "dynamic_time_s": 5.605,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -35.2070879,
+                  -5.8183285
+                ],
+                [
+                  -35.2070393,
+                  -5.8182028
+                ]
+              ]
+            },
+            "properties": {
+              "edge_id": "osm-596783225-503426482-0",
+              "road_name": "Avenida Senador Salgado Filho",
+              "length_m": 14.975537038518853,
+              "speed_kph": 65.0,
+              "reference_time_s": 0.829,
+              "dynamic_time_s": 0.829,
+              "traffic_source": "reference",
+              "congested": null
+            }
+          }
+        ]
+      }
+    }
+  },
+  "selection_note": "Primeiro snapshot elegivel com ganho positivo entre pares de nos de arestas monitoradas; nao representa uma busca global de toda a cidade.",
+  "limitations": "Trafego sintetico historico; arestas nao monitoradas usam velocidade de referencia. Nao e previsao nem garantia de tempo real."
+}

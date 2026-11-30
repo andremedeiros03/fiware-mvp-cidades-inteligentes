@@ -1,0 +1,13 @@
+fastapi
+uvicorn[standard]
+pydantic
+requests
+httpx
+networkx
+osmnx
+shapely
+scikit-learn
+groq
+httpx2
+google-genai
+pytest

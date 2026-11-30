@@ -1,207 +1,106 @@
-# MVP FIWARE: monitoramento de tráfego urbano
+# Natal Smart Traffic
 
-MVP de Cidades Inteligentes que monitora o fluxo de veículos em um corredor viário com Generic Enablers (GEs) FIWARE e NGSI-LD.
+Projeto acadêmico de mobilidade urbana inteligente — UFRN / Instituto Metrópole Digital. Expande a solução FIWARE de cidades inteligentes com uma malha viária direcionada, telemetria sintética, análise histórica, roteamento dinâmico e um assistente de IA com chamadas de ferramentas.
 
-Dois sensores de tráfego virtuais, um em cada trecho da **Avenida Senador Salgado Filho**, em Natal, nas imediações do cruzamento com a Avenida Nevaldo Rocha, publicam a cada 5 minutos a velocidade média, o número de veículos e a ocupação da faixa. A plataforma mantém o estado atual de cada trecho, marca os períodos de congestionamento, guarda o histórico e mostra os indicadores em um dashboard.
-
-Os dados são **sintéticos**, gerados por um simulador com perfil diário de tráfego e modelo de Greenshields. A geometria dos trechos segue o traçado real da via no OpenStreetMap.
+**Escopo da Sprint 2:** backend experimental para uma região piloto de Natal/RN. O mapa usa dados do OpenStreetMap; as condições de tráfego são simuladas, não medições reais. O sistema não é um navegador de trânsito real nem opera semáforos físicos.
 
 ## Arquitetura
 
-```text
- Simulador de sensores
-        │ MQTT (JSON)
-        ▼
-    Mosquitto ──────► IoT Agent JSON ──────► Orion-LD ◄──── MongoDB
-                                             │      │
-                             subscription NGSI-LD   subscription NGSI-LD
-                                             ▼      ▼
-                                    QuantumLeap    Draco (NiFi)
-                                             │      │
-                                             ▼      ▼
-                                       CrateDB    PostgreSQL
-                                             │
-                                             ▼
-                                          Grafana
+```mermaid
+flowchart TD
+    S[Simulador de tráfego] --> M[Mosquitto MQTT]
+    M --> I[IoT Agent JSON]
+    I --> O[Orion-LD]
+    O --> Q[QuantumLeap]
+    Q --> C[CrateDB]
+    O --> D[Draco]
+    D --> P[PostgreSQL]
+    O --> B[Serviços Python]
+    C --> B
+    G[OSMnx / NetworkX] --> B
+    B --> A[FastAPI]
+    B --> T[8 ferramentas locais]
+    T <--> L[Agente Gemini ou Groq]
+    L --> A
+    A -. próxima sprint .-> F[Frontend]
 ```
 
-| Componente | Função | Versão | Porta local |
-|---|---|---|---:|
-| Orion-LD | Context Broker NGSI-LD | 1.12.0 | 1026 |
-| MongoDB | Base do Orion-LD | 4.4 | 27017 |
-| IoT Agent JSON | Converte mensagens MQTT em NGSI-LD | 3.14.0 | 4041 |
-| MongoDB | Registro do IoT Agent | 6.0 | — |
-| Mosquitto | Broker MQTT | 2.0.22 | 1883 |
-| QuantumLeap | Histórico temporal (API) | 1.0.0 | 8668 |
-| CrateDB | Banco do QuantumLeap | 5.5 | 4200 (HTTP) / 5433 (PostgreSQL) |
-| Draco | Persistência de notificações (Apache NiFi) | 2.1.0 | 9090 (interface) / 5050 (notificações) |
-| PostgreSQL | Banco do Draco | 15 | 5432 |
-| Grafana | Dashboard | 13.2.2 | 3000 |
+O agente interpreta dados calculados pelos serviços; não substitui os algoritmos de análise e roteamento. O histórico analítico utiliza CrateDB; PostgreSQL oferece uma segunda trilha de persistência para conferência. O Grafana integra a infraestrutura preexistente.
 
-## Data Model
+## Resultados validados na Sprint 2
 
-Smart Data Models, domínio de transporte: <https://github.com/smart-data-models/dataModel.Transportation>
+| Indicador | Resultado |
+|---|---:|
+| Nós / arestas direcionadas | 2.687 / 6.127 |
+| Sensores / corredores | 15 / 5 |
+| Observações esperadas (7 dias) | 30.240 |
+| CrateDB / PostgreSQL | 30.237 / 30.240 |
+| Cobertura CrateDB | 99,9901% |
+| Snapshots completos | 2.015 |
+| Testes automatizados | 97 aprovados (4,17 s) |
+| Endpoints funcionais (sem raiz/docs) | 11 |
+| Ferramentas do agente | 8 |
+| Ganho demonstrativo sob um cenário histórico | 54,53 s (37,8%) |
 
-| Entidade | Origem | Identificadores |
-|---|---|---|
-| `RoadSegment` | Provisionamento | `urn:ngsi-ld:RoadSegment:salgado-filho-a`, `...-b` |
-| `TrafficFlowObserved` | Sensores via IoT Agent | `urn:ngsi-ld:TrafficFlowObserved:sensor-trafego-a`, `...-b` |
+## Execução local (Windows / PowerShell)
 
-Todos os dados ficam no tenant `transito`.
+Pré-requisitos: Git, Docker com Compose, Python 3.13 (ambiente usado na validação), arquivos geográficos da Sprint 1 e, para o agente, uma chave válida de um dos provedores.
 
-## Pré-requisitos
+Em uma instalação nova, na raiz do repositório:
 
-- Docker e Docker Compose
-- Cerca de 4 GB de memória livre
-- **Disco com menos de 85% de uso.** Acima disso, o CrateDB não cria tabelas, e o histórico não é gravado.
-- Acesso à internet (o `@context` do Smart Data Models é baixado em tempo de execução)
-
-Se o seu usuário não estiver no grupo `docker`, coloque `sudo` antes dos comandos `docker`.
-
-## Execução
-
-### 1. Subir os serviços
-
-```bash
+```powershell
+python -m venv .venv-sprint1
+.\.venv-sprint1\Scripts\Activate.ps1
+python -m pip install -r geodata/requirements.txt -r backend/requirements.txt
 docker compose up -d
 docker compose ps
 ```
 
-O `driver-downloader` termina com `Exited (0)` depois de baixar o driver JDBC do Draco.
+Consulte [Sprint 1](docs/SPRINT1.md) para provisionamento, MQTT, extração geográfica e testes curtos. Não reprovisione nem publique novamente a semana de referência em um ambiente que já contém esses registros. O diretório `geodata/output/` é ignorado pelo Git: preserve o GraphML e o inventário originais junto aos dados persistentes. Uma extração nova pode produzir IDs diferentes. Se estiver montando um ambiente vazio, gere e valide os arquivos (`python -m geodata.extract_network`) antes de provisionar, seguindo a Sprint 1. O relatório histórico não é restaurado automaticamente ao clonar o repositório.
 
-### 2. Provisionar o ambiente
+### Selecionar o provedor de IA
 
-```bash
-docker compose --profile setup run --rm provisionamento
+Gemini (principal na demonstração):
+
+```powershell
+$env:LLM_PROVIDER = "gemini"; $env:GEMINI_MODEL = "gemini-3.5-flash-lite"
+$env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new("", (Read-Host "Informe sua chave Gemini" -AsSecureString)).Password
 ```
 
-O provisionamento espera os serviços responderem e cria, nessa ordem:
+Groq (alternativa; padrão do código quando `LLM_PROVIDER` está ausente):
 
-1. As entidades `RoadSegment` dos trechos A e B no Orion-LD.
-2. O service group `chave-trafego` e os devices `sensor-trafego-a` e `sensor-trafego-b` no IoT Agent.
-3. A subscription do Orion-LD para o QuantumLeap.
-4. A tabela de histórico no CrateDB, com colunas decimais.
-5. O fluxo `ListenHTTP → NGSIToPostgreSQL → LogAttribute` no Draco.
-6. A subscription do Orion-LD para o Draco.
-
-Pode ser executado de novo sem duplicar dados.
-
-### 3. Gerar dados
-
-Gera o equivalente a um dia de tráfego simulado em cerca de 5 minutos:
-
-```bash
-docker compose --profile simulador run --rm simulador --inicio 2026-10-06T00:00:00
+```powershell
+$env:LLM_PROVIDER = "groq"; $env:GROQ_MODEL = "openai/gpt-oss-120b"
+$env:GROQ_API_KEY = [System.Net.NetworkCredential]::new("", (Read-Host "Informe sua chave Groq" -AsSecureString)).Password
 ```
 
-| Parâmetro | Padrão | Descrição |
-|---|---|---|
-| `--inicio` | hoje às 00:00 | Início da simulação (ISO 8601, horário local) |
-| `--dias` | 1 | Dias simulados |
-| `--intervalo` | 1 | Segundos reais por passo de 5 minutos |
-| `--tempo-real` | — | Publica um passo a cada 5 minutos com a hora atual |
-| `--fuso` | -3 | Fuso horário local em horas |
-| `--semente` | 42 | Semente do ruído aleatório |
+O arquivo `.env.example` é uma referência, não carrega variáveis automaticamente. A escolha é manual; não há failover automático. Modelos, cotas e disponibilidade dependem do provedor e da conta. Nunca versione chaves. O agente envia perguntas e resultados de ferramentas ao provedor selecionado.
 
-O QuantumLeap duplica linhas quando recebe a mesma observação duas vezes. Antes de simular de novo um período já simulado, limpe o histórico:
+### Executar backend e testes
 
-```bash
-curl -s -X DELETE localhost:8668/v2/types/TrafficFlowObserved \
-  -H 'Fiware-Service: transito' -H 'Fiware-ServicePath: /'
-docker exec postgres-db psql -U draco_user -d fiware_data -c 'TRUNCATE transito.trafficflowobserved;'
+```powershell
+python -m pytest -q tests/
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-### 4. Ver o dashboard
+Swagger: http://127.0.0.1:8000/docs — OpenAPI: http://127.0.0.1:8000/openapi.json. Execute o servidor no mesmo terminal que contém as variáveis do provedor. A API foi validada localmente; não exponha os serviços a redes públicas sem autenticação e controles adicionais.
 
-Abra <http://localhost:3000> (admin:admin) → **Dashboards → FIWARE → Av. Senador Salgado Filho: monitoramento de tráfego**.
+### Demonstração histórica
 
-O intervalo padrão é o dia 06/10/2026. No modo `--tempo-real`, troque o intervalo para "Last 6 hours".
+Com o inventário e a semana de referência já disponíveis:
 
-## Validação
-
-Defina o cabeçalho de contexto:
-
-```bash
-LINK='<https://smart-data-models.github.io/dataModel.Transportation/context.jsonld>; rel="http://www.w3.org/ns/json-ld#context"; type="application/ld+json"'
+```powershell
+python -m backend.services.historical_route_demo --max-snapshots 10 --output historical_route_demo.json
 ```
 
-Estado atual no Orion-LD:
+O arquivo `historical_route_demo.json` contém o resultado e as geometrias para visualização posterior. Preserve a evidência original antes de repetir a exportação. A demonstração lê o CrateDB e atualiza pesos em memória; não publica no MQTT nem modifica o Orion-LD.
 
-```bash
-curl -s 'localhost:1026/ngsi-ld/v1/entities?type=TrafficFlowObserved&options=keyValues' \
-  -H 'NGSILD-Tenant: transito' -H "Link: $LINK" | jq
-```
+## Documentação
 
-Histórico pela API do QuantumLeap:
+- [Sprint 1 — geodata e provisionamento](docs/SPRINT1.md)
+- [Sprint 2 — relatório técnico e evidências](docs/SPRINT2.md)
+- [API REST](docs/API.md)
+- [MQTT](docs/mqtt.md)
+- [Relatório anterior](docs/relatorio.md)
 
-```bash
-curl -s 'localhost:8668/v2/entities/urn:ngsi-ld:TrafficFlowObserved:sensor-trafego-b/attrs/averageVehicleSpeed?lastN=5' \
-  -H 'Fiware-Service: transito' -H 'Fiware-ServicePath: /' | jq
-```
-
-Histórico no CrateDB (ou no console <http://localhost:4200/#!/console>):
-
-```bash
-curl -s -X POST localhost:4200/_sql -H 'Content-Type: application/json' \
-  -d '{"stmt":"SELECT entity_id, count(*), sum(CASE WHEN congested THEN 1 ELSE 0 END) FROM mttransito.ettrafficflowobserved GROUP BY entity_id"}' | jq .rows
-```
-
-Histórico no PostgreSQL (Draco):
-
-```bash
-docker exec postgres-db psql -U draco_user -d fiware_data \
-  -c 'SELECT entityid, count(*) FROM transito.trafficflowobserved GROUP BY entityid;'
-```
-
-Depois de um dia simulado, cada sensor tem 288 linhas nos dois bancos.
-
-## Testes manuais
-
-- [`docs/mqtt.md`](docs/mqtt.md): tópicos, formato das mensagens e casos de teste MQTT com resultados observados.
-- [`hoppscotch/mvp-trafego.postman_collection.json`](hoppscotch/mvp-trafego.postman_collection.json): coleção com as requisições HTTP de cada etapa. Importe no Hoppscotch ou no Postman (formato Postman v2.1).
-
-## Limitações conhecidas
-
-| Limitação | Efeito | Tratamento no MVP |
-|---|---|---|
-| O Orion-LD 1.12.0 usa o protocolo `OP_QUERY`, removido do MongoDB 5.1 | Não inicia com MongoDB 6.0 ou superior | MongoDB 4.4 para o Orion-LD |
-| O CrateDB não aloca shards com o disco acima de 85% | O QuantumLeap não grava, e o Orion-LD registra timeout | Pré-requisito de disco |
-| O QuantumLeap fixa o tipo da coluna pelo primeiro valor | Um primeiro valor inteiro cria coluna `bigint`, e os decimais seguintes se perdem | O provisionamento cria a tabela com valores decimais |
-| A conversão NGSI-LD → NGSI-v2 do Orion-LD deixa o `observedAt` como texto | O Draco em modo `v2` falha | Draco em modo `ld`, com `db-by-entity-type` |
-| O Orion-LD pode deixar de notificar um destino lento quando duas entidades mudam ao mesmo tempo | O Draco perdeu 4,5% das notificações, sem registro de falha | O simulador espaça as publicações dos sensores |
-| O teste de saúde do Grafana envia um comando vazio, que o CrateDB rejeita | "Save & test" falha no datasource CrateDB | Nenhum: as consultas funcionam |
-| O Draco grava todos os valores como texto | Consultas no PostgreSQL exigem conversão de tipo | O dashboard usa o CrateDB |
-| Sem `TimeInstant`, o IoT Agent usa a hora de chegada e não atualiza o `dateObserved` | Horários inconsistentes na entidade | O simulador sempre envia `TimeInstant` |
-
-## Estrutura do repositório
-
-```text
-.
-├── docker-compose.yml
-├── README.md
-├── docs/
-│   └── mqtt.md
-├── grafana/
-│   ├── dashboards/
-│   │   └── salgado-filho.json
-│   └── provisioning/
-│       ├── dashboards/dashboards.yml
-│       └── datasources/
-│           ├── cratedb.yml
-│           └── postgres.yml
-├── hoppscotch/
-│   └── mvp-trafego.postman_collection.json
-├── provisionamento/
-│   ├── Dockerfile
-│   └── provisionamento.py
-└── simulador/
-    ├── Dockerfile
-    └── simulador.py
-```
-
-## Autores
-
-- André Medeiros
-- Ângelo Campelo
-
-Projeto acadêmico desenvolvido no Instituto Metrópole Digital / UFRN.
+Próxima etapa: frontend para mapa, comparação visual de rotas, indicadores históricos e assistente. Atribuição dos dados geográficos: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
