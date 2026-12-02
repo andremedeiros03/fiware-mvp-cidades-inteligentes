@@ -7,6 +7,16 @@ from backend import main
 
 client = TestClient(main.app)
 
+@pytest.fixture(autouse=True)
+def isolate_business_tests():
+    from backend.services.security_service import require_permission
+    main.app.dependency_overrides[require_permission] = lambda: {"id": "test-user"}
+    try:
+        yield
+    finally:
+        main.app.dependency_overrides.pop(require_permission, None)
+
+
 
 def test_health():
 

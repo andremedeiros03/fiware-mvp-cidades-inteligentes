@@ -14,7 +14,8 @@ from backend.services.agent_service import (
     run_agent,
 )
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Depends
+from backend.services.security_service import router as security_router, require_permission
 
 from backend.schemas.routing import RouteRequest
 
@@ -64,6 +65,8 @@ app = FastAPI(
     }
 )
 
+
+app.include_router(security_router)
 
 def execute_service(function, *args):
     """Executa um servico e trata falhas de infraestrutura."""
@@ -163,7 +166,7 @@ def health():
     }
 
 
-@app.get("/traffic/current", tags=["Trafego"])
+@app.get("/traffic/current", tags=["Trafego"], dependencies=[Depends(require_permission)])
 def current_traffic():
 
     result = execute_service(
@@ -179,7 +182,7 @@ def current_traffic():
     return result
 
 
-@app.get("/traffic/history", tags=["Trafego"])
+@app.get("/traffic/history", tags=["Trafego"], dependencies=[Depends(require_permission)])
 def traffic_history(
 
     start: str = Query(
@@ -203,7 +206,7 @@ def traffic_history(
     )
 
 
-@app.get("/analytics/current", tags=["Analises"])
+@app.get("/analytics/current", tags=["Analises"], dependencies=[Depends(require_permission)])
 def current_analytics():
 
     result = execute_service(
@@ -219,7 +222,7 @@ def current_analytics():
     return result
 
 
-@app.get("/analytics/history", tags=["Analises"])
+@app.get("/analytics/history", tags=["Analises"], dependencies=[Depends(require_permission)])
 def historical_analytics(
 
     start: str = Query(
@@ -263,7 +266,7 @@ def execute_temporal(function, start, end, corridor=None, *, full_days=False):
     return execute_service(function, start, end, corridor)
 
 
-@app.get("/analytics/hourly", tags=["Analises"])
+@app.get("/analytics/hourly", tags=["Analises"], dependencies=[Depends(require_permission)])
 def hourly_analytics(
     start: str = Query(..., description="Inicio inclusivo ISO 8601 com fuso horario"),
     end: str = Query(..., description="Fim exclusivo ISO 8601 com fuso horario"),
@@ -272,7 +275,7 @@ def hourly_analytics(
     return execute_temporal(analyze_hourly_traffic, start, end, corridor)
 
 
-@app.get("/analytics/daily", tags=["Analises"])
+@app.get("/analytics/daily", tags=["Analises"], dependencies=[Depends(require_permission)])
 def daily_analytics(
     start: str = Query(..., description="Inicio inclusivo ISO 8601 com fuso horario"),
     end: str = Query(..., description="Fim exclusivo ISO 8601 com fuso horario"),
@@ -281,7 +284,7 @@ def daily_analytics(
     return execute_temporal(analyze_daily_traffic, start, end, corridor)
 
 
-@app.get("/analytics/best-period", tags=["Analises"])
+@app.get("/analytics/best-period", tags=["Analises"], dependencies=[Depends(require_permission)])
 def best_period_analytics(
     start: str = Query(..., description="Inicio inclusivo a meia-noite local, ISO 8601"),
     end: str = Query(..., description="Fim exclusivo a meia-noite local, ISO 8601"),
@@ -290,7 +293,7 @@ def best_period_analytics(
     return execute_temporal(find_best_travel_period, start, end, corridor, full_days=True)
 
 
-@app.get("/analytics/weekday-weekend", tags=["Analises"])
+@app.get("/analytics/weekday-weekend", tags=["Analises"], dependencies=[Depends(require_permission)])
 def weekday_weekend_analytics(
     start: str = Query(..., description="Inicio inclusivo ISO 8601 com fuso horario"),
     end: str = Query(..., description="Fim exclusivo ISO 8601 com fuso horario"),
@@ -299,7 +302,7 @@ def weekday_weekend_analytics(
     return execute_temporal(compare_weekday_weekend, start, end, corridor)
 
 
-@app.post("/routes/compare", tags=["Rotas"])
+@app.post("/routes/compare", tags=["Rotas"], dependencies=[Depends(require_permission)])
 def route_comparison(payload: RouteRequest):
 
     origin = (
@@ -319,7 +322,7 @@ def route_comparison(payload: RouteRequest):
     )
 
 
-@app.post("/agent/chat", tags=["Inteligencia Artificial"])
+@app.post("/agent/chat", tags=["Inteligencia Artificial"], dependencies=[Depends(require_permission)])
 def agent_chat(payload: AgentRequest):
 
     try:
@@ -413,3 +416,10 @@ def agent_chat(payload: AgentRequest):
             status_code=500,
             detail="Erro interno no agente."
         ) from error
+
+
+@app.get("/admin/diagnostics", tags=["Seguranca"], dependencies=[Depends(require_permission)])
+def admin_diagnostics():
+    """Diagnostico de aplicacao, sem credenciais nem acesso aos bancos."""
+    return {"service": "natal-smart-traffic", "version": app.version,
+            "security": "Keyrock PDP", "synthetic_data": True}

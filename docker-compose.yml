@@ -5,7 +5,7 @@ services:
     hostname: mongo-db
     container_name: mongo-db
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
     volumes:
       - mongo-data:/data/db
     networks:
@@ -18,7 +18,7 @@ services:
     depends_on:
       - mongo-db
     ports:
-      - "1026:1026"
+      - "127.0.0.1:1026:1026"
     command: -dbhost mongo-db -logLevel DEBUG
     networks:
       - fiware-net
@@ -46,7 +46,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-draco_password}
       POSTGRES_DB: ${POSTGRES_DB:-fiware_data}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     networks:
@@ -58,8 +58,8 @@ services:
     environment:
       - NIFI_WEB_HTTP_PORT=9090
     ports:
-      - "9090:9090"
-      - "5050:5050"
+      - "127.0.0.1:9090:9090"
+      - "127.0.0.1:5050:5050"
     volumes:
       - draco-drivers:/opt/nifi/nifi-current/drivers
       - draco-conf:/opt/nifi/nifi-current/conf
@@ -75,8 +75,8 @@ services:
     image: crate:5.5
     container_name: cratedb
     ports:
-      - "4200:4200"
-      - "5433:5432"
+      - "127.0.0.1:4200:4200"
+      - "127.0.0.1:5433:5432"
     command:
       - crate
       - -Cauth.host_based.enabled=false
@@ -90,7 +90,7 @@ services:
     image: orchestracities/quantumleap:1.0.0
     container_name: fiware-quantumleap
     ports:
-      - "8668:8668"
+      - "127.0.0.1:8668:8668"
     environment:
       - CRATE_HOST=cratedb
       - CRATE_PORT=4200
@@ -104,8 +104,15 @@ services:
     image: eclipse-mosquitto:2.0.22
     container_name: mosquitto
     ports:
-      - "1883:1883"
-    command: mosquitto -c /mosquitto-no-auth.conf
+      - "127.0.0.1:1883:1883"
+    user: "0:0"
+    entrypoint: ["/bin/sh", "/opt/start-secure.sh"]
+    command: []
+    volumes:
+      - ./mosquitto/start-secure.sh:/opt/start-secure.sh:ro
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/acl.conf:/mosquitto/config/acl.conf:ro
+      - ./.env.mqtt-passwd:/mosquitto/config/passwd:ro
     networks:
       - fiware-net
 
@@ -120,8 +127,10 @@ services:
   iot-agent:
     image: fiware/iotagent-json:3.14.0
     container_name: fiware-iot-agent
+    env_file:
+      - .env.mqtt-iot
     ports:
-      - "4041:4041"
+      - "127.0.0.1:4041:4041"
     environment:
       - IOTA_CB_HOST=orion-ld
       - IOTA_CB_PORT=1026
@@ -155,6 +164,8 @@ services:
 
   simulador:
     build: ./simulador
+    env_file:
+      - .env.mqtt-simulator
     profiles:
       - simulador
     environment:
@@ -166,13 +177,15 @@ services:
       - fiware-net
 
   grafana:
+    env_file:
+      - .env.grafana
     image: grafana/grafana:13.2.2
     container_name: grafana
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
       GF_USERS_ALLOW_SIGN_UP: "false"
       FIWARE_PG_HOST: postgres
       FIWARE_PG_PORT: "5432"

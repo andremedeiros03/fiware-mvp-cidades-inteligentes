@@ -1,0 +1,75 @@
+
+name: natal-keyrock
+
+services:
+
+  keyrock-db:
+    image: mysql:8.4
+    container_name: natal-keyrock-db
+    hostname: keyrock-db
+    restart: unless-stopped
+
+    environment:
+      MYSQL_ROOT_PASSWORD: ${KEYROCK_DB_ROOT_PASSWORD:?Configure a senha root}
+      MYSQL_DATABASE: idm
+      MYSQL_USER: keyrock
+      MYSQL_PASSWORD: ${KEYROCK_DB_PASSWORD:?Configure a senha do banco}
+
+    volumes:
+      - keyrock-mysql-data:/var/lib/mysql
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'mysql -h 127.0.0.1 -u keyrock -p"$${MYSQL_PASSWORD}" -D idm -e "SELECT 1" > /dev/null 2>&1'
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+
+    networks:
+      - security-net
+
+  keyrock:
+    image: fiware/idm:8.4.0
+    container_name: natal-keyrock
+    hostname: keyrock
+    restart: unless-stopped
+
+    depends_on:
+      keyrock-db:
+        condition: service_healthy
+
+    ports:
+      - "127.0.0.1:3005:3005"
+
+    environment:
+      IDM_HOST: http://localhost:3005
+      IDM_PORT: "3005"
+
+      IDM_DB_HOST: keyrock-db
+      IDM_DB_PORT: "3306"
+      IDM_DB_DIALECT: mysql
+      IDM_DB_NAME: idm
+      IDM_DB_USER: keyrock
+      IDM_DB_PASS: ${KEYROCK_DB_PASSWORD:?Configure a senha do banco}
+
+      IDM_ADMIN_USER: admin
+      IDM_ADMIN_EMAIL: admin@nataltraffic.local
+      IDM_ADMIN_PASS: ${KEYROCK_ADMIN_PASSWORD:?Configure a senha administrativa}
+
+      IDM_SESSION_SECRET: ${KEYROCK_SESSION_SECRET:?Configure o segredo da sessao}
+      IDM_ENCRYPTION_KEY: ${KEYROCK_ENCRYPTION_KEY:?Configure a chave de criptografia}
+
+      IDM_HTTPS_ENABLED: "false"
+      IDM_PDP_LEVEL: basic
+
+    networks:
+      - security-net
+
+volumes:
+  keyrock-mysql-data:
+
+networks:
+  security-net:
+    driver: bridge

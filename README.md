@@ -104,3 +104,7 @@ O arquivo `historical_route_demo.json` contém o resultado e as geometrias para 
 - [Relatório anterior](docs/relatorio.md)
 
 Próxima etapa: frontend para mapa, comparação visual de rotas, indicadores históricos e assistente. Atribuição dos dados geográficos: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+
+## Sprint 2.1 - Seguranca e conformidade
+
+Consulte a [documentacao da Sprint 2.1](docs/SPRINT2.1.md).

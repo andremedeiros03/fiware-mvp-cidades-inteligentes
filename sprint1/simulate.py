@@ -34,7 +34,24 @@ def main():
     inv=load_inventory(); steps=args.passos if args.passos is not None else args.dias*288
     if not args.dry_run:
         import paho.mqtt.client as mqtt
-        client=mqtt.Client(mqtt.CallbackAPIVersion.VERSION2); client.connect(os.getenv('MQTT_HOST','localhost'),int(os.getenv('MQTT_PORT','1883'))); client.loop_start()
+        client=mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+        username, password = os.getenv('MQTT_USERNAME'), os.getenv('MQTT_PASSWORD')
+        if not username or not password:
+            raise RuntimeError('Configure MQTT_USERNAME e MQTT_PASSWORD antes de publicar.')
+        client.username_pw_set(username, password)
+        from threading import Event
+        connected = Event()
+        accepted = []
+        def on_connect(client, userdata, flags, reason_code, properties):
+            accepted[:] = [not reason_code.is_failure]
+            connected.set()
+        client.on_connect = on_connect
+        client.connect(os.getenv('MQTT_HOST','localhost'),int(os.getenv('MQTT_PORT','1883')))
+        client.loop_start()
+        if not connected.wait(15) or not accepted or not accepted[0]:
+            client.disconnect()
+            client.loop_stop()
+            raise RuntimeError('MQTT: autenticacao recusada ou resposta ausente.')
     count=0
     try:
         for i,(t,readings) in enumerate(scenario(inv['segments'],start,steps,args.semente)):

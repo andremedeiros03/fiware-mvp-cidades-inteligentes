@@ -73,6 +73,17 @@ def measurement(sensor: Sensor, moment: datetime, rng: random.Random) -> dict:
 
 def connect(host: str, port: int) -> mqtt.Client:
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+    username, password = os.getenv('MQTT_USERNAME'), os.getenv('MQTT_PASSWORD')
+    if not username or not password:
+        raise RuntimeError('Configure MQTT_USERNAME e MQTT_PASSWORD antes de publicar.')
+    client.username_pw_set(username, password)
+    from threading import Event
+    connected = Event()
+    accepted = []
+    def on_connect(client, userdata, flags, reason_code, properties):
+        accepted[:] = [not reason_code.is_failure]
+        connected.set()
+    client.on_connect = on_connect
     for attempt in range(1, 11):
         try:
             client.connect(host, port)
@@ -83,6 +94,10 @@ def connect(host: str, port: int) -> mqtt.Client:
     else:
         raise SystemExit(f"Sem conexão com o broker {host}:{port}.")
     client.loop_start()
+    if not connected.wait(15) or not accepted or not accepted[0]:
+        client.disconnect()
+        client.loop_stop()
+        raise RuntimeError('MQTT: autenticacao recusada ou resposta ausente.')
     return client
 
 
