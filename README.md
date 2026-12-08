@@ -137,6 +137,161 @@ Get-Content .env.mqtt-simulator | ForEach-Object { $k,$v=$_ -split '=',2; if($k 
 
 A [Sprint 1](docs/SPRINT1.md) detalha a geração do piloto em uma janela inédita. A [Sprint 4](docs/SPRINT4.md) descreve os checkpoints, a semana expandida e o roteiro de seis minutos. O arquivo `historical_route_demo.json` contém um percurso arquivado que pode ser mostrado sem regenerar a semana de referência.
 
+
+## Instalação e execução no Linux
+
+Referência para uma instalação nova em **Ubuntu 24.04 LTS de 64 bits**. Em WSL2 com Docker Desktop, habilite a integração com a distribuição e pule a instalação do Docker Engine abaixo. Use um diretório no sistema de arquivos Linux, por exemplo `~/projetos`.
+
+### 1. Pré-requisitos
+
+No Ubuntu, instale os utilitários e o Docker Engine com o plug-in Compose:
+
+```bash
+sudo apt update
+sudo apt install -y git curl ca-certificates unzip iproute2 nano tzdata
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+sudo tee /etc/apt/sources.list.d/docker.sources >/dev/null <<EOF
+Types: deb
+URIs: https://download.docker.com/linux/ubuntu
+Suites: noble
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+sudo apt update
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo systemctl enable --now docker
+sudo usermod -aG docker "$USER"
+```
+
+Inicie uma nova sessão para aplicar o grupo `docker`, que concede privilégios equivalentes a root. Em um host que já tem Docker, use a instalação disponível e verifique `docker info` e `docker compose version`. [Docker Engine no Ubuntu](https://docs.docker.com/engine/install/ubuntu/)
+
+Instale Python 3.13 com uv e Node.js 24 LTS com nvm na sua conta:
+
+```bash
+curl -fsSL https://astral.sh/uv/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
+uv python install 3.13
+export NVM_DIR="$HOME/.nvm"
+if [ ! -s "$NVM_DIR/nvm.sh" ]; then
+    git clone --depth 1 --branch v0.40.4 https://github.com/nvm-sh/nvm.git "$NVM_DIR"
+fi
+. "$NVM_DIR/nvm.sh"
+nvm install 24
+nvm use 24
+node --version
+npm --version
+docker info --format '{{.ServerVersion}}'
+docker compose version
+```
+
+Em um novo Bash, carregue `nvm.sh` e execute `nvm use 24` novamente, ou coloque esses comandos no seu perfil. [Python com uv](https://docs.astral.sh/uv/guides/install-python/) · [Node.js](https://nodejs.org/en/download) · [nvm](https://github.com/nvm-sh/nvm/tree/v0.40.4)
+
+### 2. Código, dependências e inventários
+
+```bash
+mkdir -p ~/projetos
+cd ~/projetos
+git clone --branch v0.4.1 https://github.com/andremedeiros03/fiware-mvp-cidades-inteligentes.git
+cd fiware-mvp-cidades-inteligentes
+"$(uv python find 3.13)" -m venv .venv-sprint1
+. .venv-sprint1/bin/activate
+python -m pip install -r geodata/requirements.txt -r backend/requirements.txt
+npm --prefix frontend ci
+mkdir -p geodata/output
+unzip -n geodata/inventarios-v0.4.0.zip -d geodata/output
+```
+
+O ZIP inclui o piloto e a Zona Sul. A opção `-n` preserva arquivos já existentes.
+
+### 3. Configuração local e autenticação MQTT
+
+```bash
+umask 077
+for file in .env .env.keyrock .env.grafana .env.mqtt-iot .env.mqtt-simulator .env.backend; do
+    if [ ! -e "$file" ]; then cp "$file.example" "$file"; fi
+    chmod 600 "$file"
+done
+nano .env .env.keyrock .env.grafana .env.mqtt-iot .env.mqtt-simulator
+```
+
+Substitua os exemplos de senhas e chaves por segredos locais distintos. Mantenha os usuários MQTT `iot_agent` e `simulador` para corresponder à ACL, e `POSTGRES_USER=draco_user` e `POSTGRES_DB=fiware_data` para usar os verificadores de ingestão. A senha PostgreSQL fica em `.env` e é compartilhada pelos componentes via Compose. As credenciais do Keyrock e do Grafana ficam nos respectivos arquivos locais.
+
+Crie o arquivo do broker em modo interativo, informando as mesmas senhas usadas nos dois arquivos MQTT. Se o arquivo já existir, preserve-o. Caso um dos comandos falhe, complete o cadastro do usuário ausente com `mosquitto_passwd` sem `-c`.
+
+```bash
+if [ ! -e .env.mqtt-passwd ]; then
+    docker run --rm -it --user "$(id -u):$(id -g)" --entrypoint mosquitto_passwd \
+        --mount "type=bind,source=$PWD,target=/work" eclipse-mosquitto:2.0.22 \
+        -c /work/.env.mqtt-passwd iot_agent &&
+    docker run --rm -it --user "$(id -u):$(id -g)" --entrypoint mosquitto_passwd \
+        --mount "type=bind,source=$PWD,target=/work" eclipse-mosquitto:2.0.22 \
+        /work/.env.mqtt-passwd simulador &&
+    chmod 600 .env.mqtt-passwd
+fi
+```
+
+### 4. Contêineres, FIWARE e Keyrock
+
+Valide os dois arquivos Compose antes de iniciar. Em uma instalação nova, rode o setup do FIWARE para configurar os serviços e as subscrições, e em seguida provisione as entidades NGSI-LD dos dois inventários:
+
+```bash
+docker compose config --quiet
+docker compose --env-file .env.keyrock -f docker-compose.keyrock.yml config --quiet
+docker compose --env-file .env.keyrock -f docker-compose.keyrock.yml up -d
+docker compose up -d
+docker compose --profile setup run --rm provisionamento
+python -m sprint1.provision
+python -m sprint1.provision --inventory geodata/output/zona-sul-v1
+```
+
+Em `http://localhost:3005`, entre com `admin@nataltraffic.local` e a senha administrativa configurada em `.env.keyrock`. Registre uma aplicação OAuth Authorization Code com URL `http://localhost:5173` e callback `http://localhost:8000/auth/callback`. Crie dois usuários de teste sem privilégios administrativos globais e atribua os papéis `citizen` e `traffic_manager` segundo a matriz da Sprint 2.1. [Permissões do Keyrock](docs/SPRINT2.1.md)
+
+Abra `.env.backend` com `nano .env.backend`. Preencha `KEYROCK_CLIENT_ID` e `KEYROCK_CLIENT_SECRET`. Para Gemini, use `LLM_PROVIDER=gemini` e preencha `GEMINI_API_KEY`. Para Groq, use `LLM_PROVIDER=groq` e preencha `GROQ_API_KEY`. É possível informar as credenciais faltantes pelos prompts ocultos do inicializador. Use variáveis de ambiente para escolher o inventário e o provedor em uma execução específica:
+
+```bash
+NST_NETWORK=zona-sul-v1 LLM_PROVIDER=gemini ./iniciar_projeto.sh
+```
+
+O frontend abre em `http://localhost:5173`, a API em `http://localhost:8000/docs` e o Grafana em `http://localhost:3000`. Use o usuário `admin` e a senha inicial de `.env.grafana` para entrar em um Grafana novo. Em outro terminal, confira que o proxy retorna a versão da API `0.4.0` e o inventário selecionado:
+
+```bash
+curl -fsS http://localhost:5173/api/health
+```
+
+Use `NST_NETWORK=piloto-v1` para o piloto ou `LLM_PROVIDER=groq` para Groq. O script roda em primeiro plano e encerra os próprios processos se houver erro ou se receber Ctrl+C. O argumento `--non-interactive` exige que as credenciais estejam configuradas previamente. Se as portas estiverem ocupadas, encerre a execução anterior no terminal em que ela foi iniciada.
+
+### 5. Dados sintéticos, testes e encerramento
+
+Para gerar dados em uma instalação vazia, use o ensaio isolado da banca ou o teste reduzido da Zona Sul. Os comandos abaixo pressupõem valores MQTT sem aspas no arquivo, como no modelo. Carregue somente as duas variáveis esperadas e mantenha-as no subshell do ensaio:
+
+```bash
+(
+    while IFS='=' read -r name value || [ -n "$name" ]; do
+        case "$name" in MQTT_USERNAME|MQTT_PASSWORD) export "$name=${value%$'\r'}" ;; esac
+    done < .env.mqtt-simulator
+    python -m sprint1.demo_banca
+    python -m sprint1.expand_simulation --smoke --window 1 --spacing 0.15
+)
+python -m pytest -q tests/ alertas/
+npm --prefix frontend run build
+npm --prefix frontend run lint
+bash -n iniciar_projeto.sh
+if command -v shellcheck >/dev/null; then shellcheck iniciar_projeto.sh; fi
+```
+
+O histórico oficial não acompanha o repositório. Em um ambiente já em uso, confira os checkpoints antes de gerar qualquer dado. [Cenários e roteiro de demonstração](docs/SPRINT4.md)
+
+Encerre o inicializador com Ctrl+C. Para parar também a infraestrutura deste projeto, confira primeiro que não há uma simulação em andamento. Os comandos `stop` preservam contêineres e volumes para a próxima execução:
+
+```bash
+docker compose stop
+docker compose --env-file .env.keyrock -f docker-compose.keyrock.yml stop
+deactivate
+```
+
 ## Resultados validados e limites
 
 - Consolidação da entrega: **133 testes Python aprovados**, build e lint do frontend aprovados e validação da configuração dos dois arquivos Compose.
