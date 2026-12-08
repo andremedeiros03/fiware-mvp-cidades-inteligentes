@@ -63,3 +63,10 @@ A pergunta não pode ser vazia e tem limite de 4.000 caracteres. O retorno inclu
 | 500 | Erro interno não previsto |
 
 Trate falhas e cobertura incompleta explicitamente no frontend. Não apresente tráfego sintético como real. O histórico de 27/11 a 03/12 e o arquivo da demonstração são evidências experimentais, não previsão.
+
+## Contratos consumidos pelo frontend
+
+- `GET /analytics/current` inclui `avg_speed_kph`, `avg_occupancy_pct`, `avg_intensity` e `congestion_pct` globais e por corredor. A intensidade está em veículos estimados por cinco minutos. As médias globais usam observações válidas individuais. O percentual de congestionamento usa classificações booleanas válidas.
+- `GET /traffic/current` retorna observações para colorir o mapa e recebe as formas opcionais `?view=segments`, `?view=corridors` e `?view=signals` para os arquivos locais de inventário. A autorização do Keyrock é a mesma para essas consultas.
+- `GET /demo/historical-route` serve a evidência acadêmica sintética já publicada no repositório. A comparação do snapshot do Orion-LD usa `POST /routes/compare`.
+- O frontend consulta `GET /auth/me` para identificar a sessão e obter o CSRF. `POST /auth/logout` mantém o retorno `session_closed` e `revocation_confirmed`, e também expira os cookies web assinados do Keyrock para a sessão local autenticada. O diagnóstico exige papel `traffic_manager` e decisão `Permit`.

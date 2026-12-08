@@ -15,6 +15,8 @@ from backend.services.agent_service import (
 )
 
 from fastapi import FastAPI, HTTPException, Query, Depends
+from fastapi.responses import FileResponse
+from backend.config import BASE_DIR, GEODATA_DIR, SEGMENTS_PATH
 from backend.services.security_service import router as security_router, require_permission
 
 from backend.schemas.routing import RouteRequest
@@ -167,7 +169,18 @@ def health():
 
 
 @app.get("/traffic/current", tags=["Trafego"], dependencies=[Depends(require_permission)])
-def current_traffic():
+def current_traffic(view: str = Query("snapshot", pattern="^(snapshot|segments|corridors|signals)$")):
+
+    # The same traffic permission applies to the geographic inventory and live snapshot.
+    if view != "snapshot":
+        path = {
+            "segments": SEGMENTS_PATH,
+            "corridors": GEODATA_DIR / "monitored_roads.geojson",
+            "signals": GEODATA_DIR / "signals.geojson",
+        }[view]
+        if not path.is_file():
+            raise HTTPException(503, "Inventario geografico indisponivel.")
+        return FileResponse(path, media_type="application/json", headers={"Cache-Control": "no-store"})
 
     result = execute_service(
         get_current_traffic
@@ -419,7 +432,18 @@ def agent_chat(payload: AgentRequest):
 
 
 @app.get("/admin/diagnostics", tags=["Seguranca"], dependencies=[Depends(require_permission)])
-def admin_diagnostics():
+def admin_diagnostics(identity=Depends(require_permission)):
     """Diagnostico de aplicacao, sem credenciais nem acesso aos bancos."""
+    if not any(role["name"] == "traffic_manager" for role in identity["roles"]):
+        raise HTTPException(403, "Diagnostico reservado ao gestor de trafego.")
     return {"service": "natal-smart-traffic", "version": app.version,
             "security": "Keyrock PDP", "synthetic_data": True}
+
+
+@app.get("/demo/historical-route", tags=["Rotas"])
+def historical_route_artifact():
+    """Serve the existing public academic evidence, with synthetic data only."""
+    path = BASE_DIR / "historical_route_demo.json"
+    if not path.is_file():
+        raise HTTPException(503, "Cenario historico demonstrativo indisponivel.")
+    return FileResponse(path, media_type="application/json")

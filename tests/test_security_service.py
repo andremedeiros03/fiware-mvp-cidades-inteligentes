@@ -104,7 +104,14 @@ def test_oauth_session(local, monkeypatch):
     assert local.post("/agent/chat").status_code==403
     csrf={"X-CSRF-Token":me["csrf_token"]}
     assert local.post("/agent/chat",headers=csrf).status_code==200
-    assert local.post("/auth/logout",headers=csrf).json()["revocation_confirmed"] is True
+    local.cookies.set("session", "keyrock-web-session", domain="localhost.local", path="/")
+    local.cookies.set("session.sig", "signature", domain="localhost.local", path="/")
+    denied = local.post("/auth/logout")
+    assert denied.status_code == 403
+    assert "session" in local.cookies and "session.sig" in local.cookies
+    logout = local.post("/auth/logout", headers=csrf)
+    assert logout.json()["revocation_confirmed"] is True
+    assert all(cookie not in local.cookies for cookie in ("session", "session.sig", sec.SESSION_COOKIE))
     assert local.get("/auth/me").status_code==401
     assert local.get("/auth/callback",params={"state":state,"code":"code"}).status_code==400
 
@@ -125,3 +132,18 @@ def test_real_api_guards():
         else:
             response=client.get(path)
         assert response.status_code==401, (path,response.status_code)
+
+
+@pytest.mark.parametrize("role,decision,status", [
+    ("citizen", "Deny", 403),
+    ("citizen", "Permit", 403),
+    ("traffic_manager", "Permit", 200),
+    ("traffic_manager", "Deny", 403),
+])
+def test_diagnostics_requires_manager_and_permit(local, monkeypatch, role, decision, status):
+    from backend.main import app
+    user = identity()
+    user["roles"] = [{"name": role}]
+    upstream = Mock(side_effect=[reply(body=user), reply(body={**user, "authorization_decision": decision})])
+    monkeypatch.setattr(sec.requests, "request", upstream)
+    assert TestClient(app).get("/admin/diagnostics", headers=AUTH).status_code == status

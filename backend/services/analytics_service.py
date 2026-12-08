@@ -107,6 +107,7 @@ def analyze_current_traffic():
             "total_sensors": len(observations),
             "avg_speed_kph": safe_mean(speeds),
             "avg_occupancy_pct": safe_mean(occupancies),
+            "avg_intensity": safe_mean([obs.get("intensity") for obs in observations]),
             "reference_speed_pct": avg_ratio,
             "speed_reduction_pct": (
                 round(100 - avg_ratio, 2)
@@ -138,6 +139,16 @@ def analyze_current_traffic():
         "total_sensors": traffic["total_sensors"],
         "expected_sensors": traffic["expected_sensors"],
         "total_corridors": len(corridors),
+        "avg_speed_kph": safe_mean([obs["speed_kph"] for obs in traffic["observations"]]),
+        "avg_occupancy_pct": safe_mean([
+            obs["occupancy"] * 100 for obs in traffic["observations"]
+            if obs["occupancy"] is not None
+        ]),
+        "avg_intensity": safe_mean([obs.get("intensity") for obs in traffic["observations"]]),
+        "congestion_pct": percentage(
+            sum(c["congested_segments"] for c in corridors),
+            sum(c["known_congestion_samples"] for c in corridors),
+        ),
         "observation_timestamps": traffic[
             "observation_timestamps"
         ],

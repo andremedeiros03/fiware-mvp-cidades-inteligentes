@@ -103,7 +103,26 @@ O arquivo `historical_route_demo.json` contém o resultado e as geometrias para 
 - [MQTT](docs/mqtt.md)
 - [Relatório anterior](docs/relatorio.md)
 
-Próxima etapa: frontend para mapa, comparação visual de rotas, indicadores históricos e assistente. Atribuição dos dados geográficos: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+A Sprint 3 integra painel, mapa, comparação de rotas, histórico e assistente no frontend. Os dados exibidos são sintéticos e vêm dos serviços FIWARE ou da evidência histórica identificada na interface. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+
+## Frontend e demonstração acadêmica
+
+Com o Keyrock e o FastAPI em execução conforme a Sprint 2.1, inicie o frontend em outro terminal. Se o FastAPI já estiver ativo, confirme que ele executa a revisão atual com as variáveis locais de autenticação e IA.
+
+```powershell
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend run dev
+```
+
+Abra `http://localhost:5173` e entre com uma conta Keyrock autorizada. Use `localhost` no navegador para o compartilhamento local de cookies entre as portas 5173, 8000 e 3005. A opção **Sair** encerra a sessão do navegador e permite testar o outro papel na mesma janela. Os blocos do mapa OpenStreetMap precisam de acesso à internet.
+
+```powershell
+python -m pytest -q tests/
+npm.cmd --prefix frontend run build
+npm.cmd --prefix frontend run lint
+```
+
+Para o roteiro, os critérios de aceite e os detalhes dos dados, consulte a [Sprint 3](docs/SPRINT3.md).
 
 ## Sprint 2.1 - Seguranca e conformidade
 

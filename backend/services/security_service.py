@@ -14,6 +14,7 @@ router = APIRouter(prefix="/auth", tags=["Seguranca"])
 BEARER = HTTPBearer(auto_error=False)
 SESSION_COOKIE = "nst_session"
 STATE_COOKIE = "nst_oauth_state"
+KEYROCK_WEB_COOKIES = ("session", "session.sig")
 LOCK = RLock()
 PENDING = {}
 SESSIONS = {}
@@ -148,14 +149,16 @@ def revoke(tokens):
 
 @router.get("/login")
 def login():
-    base, client, _, redirect = settings()
+    _, client, _, redirect = settings()
     state = secrets.token_urlsafe(32)
     with LOCK:
         cleanup()
         if len(PENDING) >= MAX_ENTRIES:
             raise HTTPException(503, "Muitas autenticacoes pendentes.")
         PENDING[state] = time.monotonic() + STATE_TTL
-    url = base + "/oauth2/authorize?" + urlencode({"response_type": "code", "client_id": client, "redirect_uri": redirect, "state": state})
+    # Keep the authorization page and app on the same browser host so logout
+    # can expire Keyrock's localhost cookies. Ports do not scope cookies.
+    url = "http://localhost:3005/oauth2/authorize?" + urlencode({"response_type": "code", "client_id": client, "redirect_uri": redirect, "state": state})
     response = RedirectResponse(url, status_code=302)
     response.set_cookie(STATE_COOKIE, state, max_age=STATE_TTL, httponly=True, samesite="lax", secure=False, path="/auth/callback")
     return no_store(response)
@@ -200,7 +203,7 @@ def callback(request: Request, state: str = "", code: str = "", error: str = "")
     except HTTPException:
         revoke(tokens)
         raise
-    response = RedirectResponse("/auth/me", status_code=303)
+    response = RedirectResponse("http://localhost:5173/", status_code=303)
     response.delete_cookie(STATE_COOKIE, path="/auth/callback")
     response.set_cookie(SESSION_COOKIE, sid, max_age=ttl, httponly=True, secure=False, samesite="lax", path="/")
     return no_store(response)
@@ -224,4 +227,8 @@ def logout(request: Request, auth=Depends(credentials)):
     ok = revoke({"access_token": token, "refresh_token": session.get("refresh_token") if session else None})
     response = JSONResponse({"session_closed": True, "revocation_confirmed": ok})
     response.delete_cookie(SESSION_COOKIE, path="/")
+    if session:
+        for cookie in KEYROCK_WEB_COOKIES:
+            # Keyrock 8.4 stores its signed web session in these cookies.
+            response.delete_cookie(cookie, path="/", httponly=True)
     return no_store(response)
