@@ -89,6 +89,10 @@ Na finalização, 125 testes Python, build e lint passaram. O teste isolado com 
 
 ## Banca de 08/12/2026
 
+Se o Orion-LD estiver entre dois instantes da simulação, o assistente tenta até três consultas. Persistindo a dessincronização, usa o último instante completo do inventário ativo no CrateDB e informa a origem histórica e o horário simulado em Fortaleza. A análise usa somente observações do mesmo instante. Os pesos do roteamento dinâmico continuam condicionados à sincronização do Orion-LD.
+
+Para recarregar a correção quando a porta 8000 já serve uma revisão 0.4.0, use `.\iniciar_projeto.ps1 -RestartBackend` no mesmo ambiente que contém as credenciais. O inicializador verifica o processo e as configurações antes de substituí-lo.
+
 ### Preparação fora dos seis minutos
 
 Com a projeção desligada, execute no PowerShell:

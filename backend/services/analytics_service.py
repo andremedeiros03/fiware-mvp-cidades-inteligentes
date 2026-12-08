@@ -55,7 +55,11 @@ def group_by_corridor(records):
 def analyze_current_traffic(corridor_filter=None, neighborhood=None):
     """Analisa o último estado disponível no Orion-LD."""
 
-    traffic = get_current_traffic()
+    return summarize_snapshot(get_current_traffic(), corridor_filter, neighborhood)
+
+
+def summarize_snapshot(traffic, corridor_filter=None, neighborhood=None):
+    """Aplica os mesmos indicadores a observações de um snapshot."""
     selected = [obs for obs in traffic["observations"]
                 if (corridor_filter is None or obs["corridor"] == corridor_filter)
                 and (neighborhood is None or obs.get("neighborhood") == neighborhood)]
@@ -136,7 +140,7 @@ def analyze_current_traffic(corridor_filter=None, neighborhood=None):
     )
 
     return {
-        "source": "Orion-LD",
+        "source": traffic.get("source", "Orion-LD"),
         "analysis_type": "current",
         "synthetic_data": True,
         "total_sensors": len(selected),

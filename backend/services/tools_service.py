@@ -1,6 +1,7 @@
 
 import logging
 from statistics import mean
+from time import sleep
 
 from typing import Literal
 
@@ -10,6 +11,7 @@ from backend.services.coverage_service import scenario_catalog
 from backend.services.analytics_service import (
     analyze_current_traffic,
     analyze_historical_traffic,
+    summarize_snapshot,
 )
 
 from backend.services.orion_service import (
@@ -18,6 +20,7 @@ from backend.services.orion_service import (
 
 from backend.services.history_service import (
     parse_timestamp,
+    get_latest_complete_snapshot,
 )
 
 from backend.services.routing_service import (
@@ -246,14 +249,22 @@ def enrich_analysis(result):
 
 def current_analysis_tool():
 
-    result = analyze_current_traffic()
+    for delay in (0, 0.35, 0.7):
+        if delay:
+            sleep(delay)
+        result = analyze_current_traffic()
+        if (result["ok"] and result["synchronized_snapshot"]
+                and 0 < result["total_sensors"] == result["expected_sensors"]):
+            break
+    else:
+        if not result["ok"]:
+            raise RuntimeError("Consulta incompleta.")
 
-    if not result["ok"]:
-        raise RuntimeError("Consulta incompleta.")
+        result = summarize_snapshot(get_latest_complete_snapshot())
+        result["analysis_type"] = "historical_snapshot"
+        result["fallback_reason"] = "O Orion-LD não forneceu um snapshot completo e sincronizado nas retentativas."
 
-    if not result["synchronized_snapshot"]:
-        raise RuntimeError("Dados nao sincronizados.")
-
+    result["snapshot_timestamp"] = result["observation_timestamps"][0]
     result["available_scenarios"] = scenario_catalog()
     return enrich_analysis(result)
 

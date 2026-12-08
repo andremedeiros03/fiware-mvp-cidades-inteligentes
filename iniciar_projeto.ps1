@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([switch]$NonInteractive, [switch]$RestartFrontend)
+param([switch]$NonInteractive, [switch]$RestartFrontend, [switch]$RestartBackend)
 
 $ErrorActionPreference = 'Stop'
 $project = $PSScriptRoot
@@ -83,14 +83,14 @@ $frontendProcesses = @(Get-ProjectListener 5173 $frontendSignature)
 $backendRunning = $backendProcesses.Count -gt 0
 $frontendRunning = $frontendProcesses.Count -gt 0
 $expectedNetwork = if ($env:NST_NETWORK) { $env:NST_NETWORK } else { 'piloto-v1' }
-$restartBackend = $false
+$replaceBackend = $false
 if ($backendRunning) {
     try {
         $health = Invoke-RestMethod -Uri 'http://127.0.0.1:8000/health' -TimeoutSec 5
-        $restartBackend = $health.inventory_version -ne $expectedNetwork -or $health.version -ne '0.4.0'
-    } catch { $restartBackend = $true }
+        $replaceBackend = $RestartBackend -or $health.inventory_version -ne $expectedNetwork -or $health.version -ne '0.4.0'
+    } catch { $replaceBackend = $true }
 }
-if (!$backendRunning -or $restartBackend) {
+if (!$backendRunning -or $replaceBackend) {
     $providerKey = if ($env:LLM_PROVIDER -eq 'gemini') { 'GEMINI_API_KEY' } else { 'GROQ_API_KEY' }
     $missing = @(@('KEYROCK_CLIENT_ID','KEYROCK_CLIENT_SECRET',$providerKey) | Where-Object {
         ![Environment]::GetEnvironmentVariable($_,'Process')
@@ -111,7 +111,7 @@ if ((!$frontendRunning -or $RestartFrontend) -and !(Test-Path -LiteralPath $vite
     & $npm --prefix (Join-Path $project 'frontend') ci
     if ($LASTEXITCODE -ne 0) { throw 'Falha ao instalar dependencias do frontend.' }
 }
-if ($restartBackend) {
+if ($replaceBackend) {
     Stop-ProjectListener 8000 $backendSignature $backendProcesses
     $backendRunning = $false
 }

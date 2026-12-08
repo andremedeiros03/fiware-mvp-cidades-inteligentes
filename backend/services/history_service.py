@@ -1,7 +1,7 @@
 
 import argparse
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 
 import requests
 
@@ -10,7 +10,9 @@ from backend.config import (
     CRATE_TABLE,
     REQUEST_TIMEOUT,
     SEGMENTS_PATH,
+    ACTIVE_SEGMENTS_PATH,
 )
+from backend.services.coverage_service import SCENARIOS, inventory
 
 
 def query_crate(sql, args=None):
@@ -32,6 +34,54 @@ def query_crate(sql, args=None):
         dict(zip(data["cols"], row))
         for row in data["rows"]
     ]
+
+
+def get_latest_complete_snapshot():
+    """Lê somente um instante completo do provedor e inventário ativos."""
+    active = inventory(ACTIVE_SEGMENTS_PATH)
+    provider = SCENARIOS[active.get("version", "piloto-v1")][2]
+    segments = {
+        f"urn:ngsi-ld:TrafficFlowObserved:{segment['sensor_id']}": segment
+        for segment in active["segments"]
+    }
+    count = len(segments)
+    if not count or count != len(active["segments"]):
+        raise RuntimeError("Inventário ativo vazio ou com sensores duplicados.")
+    placeholders = ", ".join("?" for _ in segments)
+    rows = query_crate(f"""
+        WITH eligible AS (
+            SELECT entity_id, dateobserved, time_index, averagevehiclespeed, occupancy, intensity, congested
+            FROM {CRATE_TABLE}
+            WHERE dataprovider = ? AND entity_id IN ({placeholders}) AND dateobserved IS NOT NULL
+        ), latest AS (
+            SELECT dateobserved FROM eligible
+            GROUP BY dateobserved
+            HAVING COUNT(*) = ? AND COUNT(DISTINCT entity_id) = ?
+                AND COUNT(CASE WHEN time_index = dateobserved AND averagevehiclespeed >= 0
+                    AND occupancy BETWEEN 0 AND 1 AND intensity >= 0 AND congested IS NOT NULL
+                    THEN 1 END) = ?
+            ORDER BY dateobserved DESC LIMIT 1
+        )
+        SELECT entity_id, dateobserved, averagevehiclespeed, occupancy, intensity, congested
+        FROM eligible WHERE dateobserved IN (SELECT dateobserved FROM latest)
+    """, [provider, *segments, count, count, count])
+    if not rows:
+        raise RuntimeError("Nenhum snapshot histórico completo do inventário ativo.")
+    timestamps = {row["dateobserved"] for row in rows}
+    if len(rows) != count or {row["entity_id"] for row in rows} != set(segments) or len(timestamps) != 1:
+        raise RuntimeError("Snapshot histórico incompleto, duplicado ou dessincronizado.")
+    stamp = datetime.fromtimestamp(timestamps.pop() / 1000, timezone.utc).isoformat(timespec="milliseconds")
+    observations = []
+    for row in rows:
+        segment = segments[row["entity_id"]]
+        observations.append({
+            "corridor": segment["corridor"], "road_name": segment["name"],
+            "reference_speed_kph": segment["reference_speed_kph"],
+            "speed_kph": row["averagevehiclespeed"], "occupancy": row["occupancy"],
+            "intensity": row["intensity"], "congested": row["congested"], "observed_at": stamp,
+        })
+    return {"source": "CrateDB", "expected_sensors": count, "observations": observations,
+            "observation_timestamps": [stamp], "ok": True, "errors": []}
 
 
 def parse_timestamp(value):

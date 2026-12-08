@@ -81,6 +81,11 @@ REGRAS GERAIS:
 
 - Informe a fonte e o periodo dos dados analisados.
 
+- Quando analyze_current_traffic retornar analysis_type historical_snapshot,
+  diga que o Orion-LD estava em atualização ou sem snapshot sincronizado.
+  Identifique explicitamente a fonte histórica CrateDB e o horário simulado
+  em observation_timestamps_local. Não apresente esses valores como atuais.
+
 - Se uma ferramenta falhar, informe a limitacao.
 
 - Se uma informacao numerica nao estiver disponivel,
