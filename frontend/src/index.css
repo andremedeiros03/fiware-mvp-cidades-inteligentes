@@ -9,3 +9,14 @@ button:disabled { opacity: .55; }
 .traffic-map { height: clamp(320px, 55vh, 610px); background: #d6e0e4; }
 .leaflet-container { color-scheme: light; }
 button[aria-pressed="true"] { border-color: #5eead4; color: #99f6e4; }
+.assistant-markdown > * + * { margin-top: .85rem; }
+.assistant-markdown h1, .assistant-markdown h2, .assistant-markdown h3, .assistant-markdown h4 { font-weight: 650; color: #99f6e4; }
+.assistant-markdown h1, .assistant-markdown h2 { font-size: 1.125rem; }
+.assistant-markdown ul, .assistant-markdown ol { padding-left: 1.5rem; }
+.assistant-markdown ul { list-style: disc; }
+.assistant-markdown ol { list-style: decimal; }
+.assistant-markdown a { color: #93c5fd; text-decoration: underline; }
+.assistant-markdown pre, .assistant-markdown table { display: block; max-width: 100%; overflow-x: auto; }
+.assistant-markdown pre { padding: .75rem; background: #020617; border-radius: .5rem; }
+.assistant-markdown th, .assistant-markdown td { border: 1px solid #475569; padding: .4rem .65rem; }
+.assistant-markdown hr { border-color: #475569; }

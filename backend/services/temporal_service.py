@@ -7,6 +7,7 @@ from fractions import Fraction
 from statistics import mean
 
 from backend.config import CRATE_TABLE
+from backend.services.coverage_service import SCENARIOS, inventory, scenario_period_valid
 from backend.services.history_service import (
     query_crate,
     get_segment_metadata,
@@ -53,14 +54,19 @@ def timestamp_ms(dt):
     return int(dt.timestamp() * 1000)
 
 
-def select_sensors(corridor=None):
+def select_sensors(corridor=None, scenario=None, neighborhood=None):
 
-    metadata = get_segment_metadata()
+    if scenario in (None, "piloto-v1"):
+        metadata = get_segment_metadata()
+    else:
+        path = SCENARIOS[scenario][1]
+        metadata = {s["id"]: s for s in inventory(path)["segments"]}
 
     sensors = {
         f"urn:ngsi-ld:TrafficFlowObserved:{s['sensor_id']}": s
         for s in metadata.values()
-        if corridor is None or s["corridor"] == corridor
+        if (corridor is None or s["corridor"] == corridor)
+        and (neighborhood is None or s.get("neighborhood") == neighborhood)
     }
 
     if not sensors:
@@ -87,7 +93,7 @@ def bucket_key(dt, mode):
     raise ValueError("Modo de analise invalido.")
 
 
-def load_observations(start, end, sensors):
+def load_observations(start, end, sensors, provider="simulador-sprint1"):
 
     ids = list(sensors)
     placeholders = ", ".join("?" for _ in ids)
@@ -125,7 +131,7 @@ def load_observations(start, end, sensors):
             sql,
             [
                 *ids,
-                "simulador-sprint1",
+                provider,
                 timestamp_ms(cursor),
                 timestamp_ms(chunk_end),
             ]
@@ -252,17 +258,20 @@ def summarize(records, expected):
     }
 
 
-def analyze_temporal(start, end, mode, corridor=None):
+def analyze_temporal(start, end, mode, corridor=None, *, scenario=None, neighborhood=None):
 
     start_dt, end_dt = parse_period(start, end)
 
-    sensors = select_sensors(corridor)
+    if scenario is not None and not scenario_period_valid(scenario, start_dt, end_dt):
+        raise ValueError("Período fora da validade do cenário.")
 
-    records = load_observations(
-        start_dt,
-        end_dt,
-        sensors
-    )
+    if scenario is None and neighborhood is None:
+        sensors = select_sensors(corridor)
+        records = load_observations(start_dt, end_dt, sensors)
+    else:
+        sensors = select_sensors(corridor, scenario, neighborhood)
+        records = load_observations(start_dt, end_dt, sensors, SCENARIOS[scenario or "piloto-v1"][2])
+
 
     groups = defaultdict(list)
     expected = defaultdict(int)
@@ -315,6 +324,8 @@ def analyze_temporal(start, end, mode, corridor=None):
         "start": start_dt.isoformat(),
         "end_exclusive": end_dt.isoformat(),
         "corridor": corridor,
+        "scenario": scenario or "piloto-v1",
+        "neighborhood": neighborhood,
         "expected_sensors": len(sensors),
 
         **summarize(
@@ -338,37 +349,40 @@ def analyze_temporal(start, end, mode, corridor=None):
     }
 
 
-def analyze_hourly_traffic(start, end, corridor=None):
+def analyze_hourly_traffic(start, end, corridor=None, **filters):
 
     return analyze_temporal(
         start,
         end,
         "hourly",
-        corridor
+        corridor,
+        **filters,
     )
 
 
-def analyze_daily_traffic(start, end, corridor=None):
+def analyze_daily_traffic(start, end, corridor=None, **filters):
 
     return analyze_temporal(
         start,
         end,
         "daily",
-        corridor
+        corridor,
+        **filters,
     )
 
 
-def compare_weekday_weekend(start, end, corridor=None):
+def compare_weekday_weekend(start, end, corridor=None, **filters):
 
     return analyze_temporal(
         start,
         end,
         "weekday_weekend",
-        corridor
+        corridor,
+        **filters,
     )
 
 
-def find_best_travel_period(start, end, corridor=None):
+def find_best_travel_period(start, end, corridor=None, **filters):
 
     start_dt, end_dt = parse_period(start, end)
 
@@ -386,7 +400,8 @@ def find_best_travel_period(start, end, corridor=None):
     result = analyze_hourly_traffic(
         start,
         end,
-        corridor
+        corridor,
+        **filters,
     )
 
     eligible = [

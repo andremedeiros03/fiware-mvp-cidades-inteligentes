@@ -6,9 +6,10 @@ import math
 import networkx as nx
 import osmnx as ox
 
-from shapely.geometry import mapping
+from shapely.geometry import Point, mapping
 
-from backend.config import GRAPH_PATH, SEGMENTS_PATH
+from backend.config import ACTIVE_GRAPH_PATH, ACTIVE_SEGMENTS_PATH, GRAPH_PATH, SEGMENTS_PATH
+from backend.services.coverage_service import SCENARIOS, routing_area
 
 from backend.services.orion_service import (
     get_current_traffic,
@@ -19,15 +20,16 @@ MIN_SPEED_KPH = 5.0
 MAX_SNAP_DISTANCE_M = 250.0
 
 
-def load_graph():
+def load_graph(path=None):
     """Carrega o grafo viario da Sprint 1."""
 
-    if not GRAPH_PATH.exists():
+    path = path or GRAPH_PATH
+    if not path.exists():
         raise FileNotFoundError(
-            f"Grafo nao encontrado: {GRAPH_PATH}"
+            f"Grafo nao encontrado: {path}"
         )
 
-    return ox.io.load_graphml(GRAPH_PATH)
+    return ox.io.load_graphml(path)
 
 
 def apply_traffic_weights(graph, traffic):
@@ -49,6 +51,7 @@ def apply_traffic_weights(graph, traffic):
         )
 
     monitored = {}
+    provider = SCENARIOS[traffic.get("inventory_version", "piloto-v1")][2]
 
     for obs in observations:
 
@@ -59,7 +62,7 @@ def apply_traffic_weights(graph, traffic):
                 f"Aresta monitorada ausente: {edge}"
             )
 
-        if obs["data_provider"] != "simulador-sprint1":
+        if obs["data_provider"] != provider:
             raise ValueError(
                 "Origem dos dados inesperada."
             )
@@ -157,7 +160,7 @@ def snap_node(graph, coordinates):
     ):
         raise ValueError("Coordenadas invalidas.")
 
-    with SEGMENTS_PATH.open(encoding="utf-8") as file:
+    with ACTIVE_SEGMENTS_PATH.open(encoding="utf-8") as file:
         inventory = json.load(file)
 
     west, south, east, north = inventory["bbox_wsen"]
@@ -167,8 +170,10 @@ def snap_node(graph, coordinates):
         and south <= latitude <= north
     ):
         raise ValueError(
-            "Coordenada fora da regiao piloto."
+            "Coordenada fora da área técnica de roteamento."
         )
+    if ACTIVE_SEGMENTS_PATH != SEGMENTS_PATH and not routing_area().covers(Point(longitude, latitude)):
+        raise ValueError("Coordenada fora do polígono suportado pelo roteamento.")
 
     node, distance = ox.distance.nearest_nodes(
         graph,
@@ -275,6 +280,7 @@ def calculate_path(graph, origin, destination, weight):
             dynamic_time / 60, 2
         ),
         "monitored_edges": monitored_edges,
+        "monitored_distance_m": round(monitored_distance, 2),
         "congested_edges": congested_edges,
         "monitored_distance_pct": (
             round(monitored_distance / distance * 100, 2)
@@ -290,14 +296,7 @@ def calculate_path(graph, origin, destination, weight):
 def compare_routes(origin, destination):
     """Compara rotas convencionais e dinamicas."""
 
-    graph = load_graph()
-
-    traffic = get_current_traffic()
-
-    coverage = apply_traffic_weights(
-        graph,
-        traffic
-    )
+    graph = load_graph() if ACTIVE_GRAPH_PATH == GRAPH_PATH else load_graph(ACTIVE_GRAPH_PATH)
 
     origin_node, origin_snap = snap_node(
         graph,
@@ -313,6 +312,9 @@ def compare_routes(origin, destination):
         raise ValueError(
             "Origem e destino correspondem ao mesmo no."
         )
+
+    traffic = get_current_traffic()
+    coverage = apply_traffic_weights(graph, traffic)
 
     shortest = calculate_path(
         graph,
@@ -371,6 +373,8 @@ def compare_routes(origin, destination):
         },
         "coverage": coverage,
         "time_saved_s": round(saved_seconds, 2),
+        "time_saved_pct": round(100 * saved_seconds / reference["dynamic_time_s"], 2)
+        if reference["dynamic_time_s"] > 0 else None,
         "time_saved_min": round(saved_seconds / 60, 2),
         "route_changed": reference_edges != dynamic_edges,
         "recommended": "dynamic",

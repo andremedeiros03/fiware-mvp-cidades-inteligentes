@@ -13,9 +13,9 @@ CONTEXT=[TRANSPORT,DEVICE,{'osmEdge':NS+'osmEdge','referenceSpeed':NS+'reference
 IOTA_HEADERS={'fiware-service':TENANT,'fiware-servicepath':'/'}
 LD_HEADERS={'NGSILD-Tenant':TENANT,'Content-Type':'application/ld+json'}
 
-def load_inventory():
-    result=json.loads((OUT/'road_segments.json').read_text(encoding='utf-8'))
-    if result['graph_sha256']!=fingerprint(OUT/'natal.graphml'): raise RuntimeError('Inventário e grafo pertencem a snapshots diferentes.')
+def load_inventory(directory=OUT):
+    result=json.loads((directory/'road_segments.json').read_text(encoding='utf-8'))
+    if result['graph_sha256']!=fingerprint(directory/'natal.graphml'): raise RuntimeError('Inventário e grafo pertencem a snapshots diferentes.')
     if not result['segments']: raise RuntimeError('Inventário vazio.')
     return result
 

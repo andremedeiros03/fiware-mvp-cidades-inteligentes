@@ -9,6 +9,8 @@ interface Bucket extends Metrics { period: string; total_observations: number }
 interface HistoryResult {
   coverage_pct: number | null
   total_observations: number
+  expected_observations: number
+  missing_observations: number
   coverage_complete: boolean
   buckets: Bucket[]
 }
@@ -17,7 +19,11 @@ interface Ranking extends HistoryResult {
   worst_hours: string[]
   excluded_hours: string[]
 }
-const demonstrationWeek = { start: '2026-11-27', end: '2026-12-03', corridor: '' }
+const demonstrationWeek = { start: '2026-11-27', end: '2026-12-03', corridor: '', neighborhood: '', scenario: 'piloto-v1' }
+interface Scenario {
+  id: string; label: string; start: string; end: string
+  corridors: Record<string, string>; neighborhoods: string[]
+}
 type Filters = typeof demonstrationWeek
 type Granularity = 'hourly' | 'daily'
 const periodLabels: Record<string, string> = { weekday: 'Dias úteis', weekend: 'Fins de semana' }
@@ -67,11 +73,15 @@ export default function History() {
   const [filters, setFilters] = useState<Filters>(demonstrationWeek)
   const [granularity, setGranularity] = useState<Granularity>('hourly')
   const [validation, setValidation] = useState('')
+  const scenarios = useQuery({ queryKey: ['scenarios'], queryFn: () => api<Scenario[]>('/traffic/current?view=scenarios') })
+  const chosen = scenarios.data?.find(item => item.id === draft.scenario)
   const params = new URLSearchParams({
     start: filters.start + 'T00:00:00-03:00',
     end: exclusiveDate(filters.end) + 'T00:00:00-03:00',
   })
   if (filters.corridor) params.set('corridor', filters.corridor)
+  if (filters.neighborhood) params.set('neighborhood', filters.neighborhood)
+  params.set('scenario', filters.scenario)
   const series = useQuery({
     queryKey: ['history', granularity, filters],
     queryFn: () => api<HistoryResult>(`/analytics/${granularity}?${params}`),
@@ -92,26 +102,42 @@ export default function History() {
       setValidation('Escolha um intervalo válido de até 31 dias, incluindo a data final.')
       return
     }
+    if (chosen && (draft.start < chosen.start || draft.end > chosen.end)) {
+      setValidation(`Selecione datas entre ${chosen.start} e ${chosen.end} para este cenário.`)
+      return
+    }
     setValidation('')
     setFilters(draft)
   }
 
   return <section className="space-y-5">
     <Heading title="Análises históricas" description="Observações sintéticas consolidadas no CrateDB por dateObserved. Horários em America/Fortaleza (UTC−03:00)." />
+    {scenarios.error && <Status message={scenarios.error.message} error retry={() => void scenarios.refetch()} />}
     <form className={`${panel} flex flex-wrap items-end gap-4`} onSubmit={submit}>
-      <label className="grid gap-1 text-sm">Data inicial<input className={field} type="date" required
+      <label className="grid gap-1 text-sm">Cenário<select className={field} value={draft.scenario} onChange={event => {
+        const scenario = scenarios.data?.find(item => item.id === event.target.value)
+        if (scenario) setDraft({ scenario: scenario.id, start: scenario.start, end: scenario.end, corridor: '', neighborhood: '' })
+      }}>
+        {(scenarios.data ?? [{ id: 'piloto-v1', label: 'Região piloto' }]).map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+      </select></label>
+      <label className="grid gap-1 text-sm">Data inicial<input className={field} type="date" min={chosen?.start} max={chosen?.end} required
         value={draft.start} onChange={event => setDraft({ ...draft, start: event.target.value })} /></label>
-      <label className="grid gap-1 text-sm">Data final (inclusive)<input className={field} type="date" required
+      <label className="grid gap-1 text-sm">Data final (inclusive)<input className={field} type="date" min={chosen?.start} max={chosen?.end} required
         value={draft.end} onChange={event => setDraft({ ...draft, end: event.target.value })} /></label>
       <label className="grid gap-1 text-sm">Corredor<select className={field} value={draft.corridor} onChange={event => setDraft({ ...draft, corridor: event.target.value })}>
         <option value="">Todos os corredores</option>
-        {Object.entries(corridorLabels).map(([id, label]) => <option value={id} key={id}>{label}</option>)}
+        {Object.entries(chosen?.corridors ?? corridorLabels).map(([id, label]) => <option value={id} key={id}>{label}</option>)}
       </select></label>
+      {!!chosen?.neighborhoods.length && <label className="grid gap-1 text-sm">Bairro<select className={field} value={draft.neighborhood}
+        onChange={event => setDraft({ ...draft, neighborhood: event.target.value })}>
+        <option value="">Todos os bairros</option>{chosen.neighborhoods.map(name => <option key={name}>{name}</option>)}
+      </select></label>}
       <button className={button}>Aplicar filtros</button>
     </form>
     {validation && <Status message={validation} error />}
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <p className="text-sm text-slate-300">{filters.start} a {filters.end} · {corridorLabels[filters.corridor] ?? 'Todos os corredores'}</p>
+      <p className="text-sm text-slate-300">{scenarios.data?.find(item => item.id === filters.scenario)?.label ?? 'Região piloto'}
+        {' · '}{filters.start} a {filters.end}{filters.neighborhood && ` · ${filters.neighborhood}`}</p>
       <label className="flex items-center gap-2 text-sm">Agrupar por <select className={field} value={granularity}
         onChange={event => setGranularity(event.target.value === 'daily' ? 'daily' : 'hourly')}>
         <option value="hourly">Hora do dia</option><option value="daily">Dia</option>
@@ -119,9 +145,12 @@ export default function History() {
     </div>
     {series.isPending && <Status message="Consultando a série histórica…" />}
     {series.error && <Status message={series.error.message} error retry={() => void series.refetch()} />}
+    {series.data && <p className="text-sm text-slate-300" role="status">
+      {formatNumber(series.data.total_observations)} de {formatNumber(series.data.expected_observations)} observações
+      {' · '}Cobertura {formatNumber(series.data.coverage_pct, '%')}
+      {!series.data.coverage_complete && ` · ${formatNumber(series.data.missing_observations)} ausentes`}
+    </p>}
     {series.data && (series.data.total_observations === 0 ? <Status message="Nenhuma observação neste recorte." /> : <>
-      <p className="text-sm text-slate-300">{formatNumber(series.data.total_observations)} observações · Cobertura {formatNumber(series.data.coverage_pct, '%')}
-        {!series.data.coverage_complete && ' · Dados parciais'}</p>
       <div className="grid gap-3 lg:grid-cols-2">
         {metricFields.map(metric => <Chart key={metric.key} buckets={series.data.buckets} metric={metric} />)}
       </div>

@@ -2,7 +2,10 @@
 import logging
 from statistics import mean
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
+from backend.services.coverage_service import scenario_catalog
 
 from backend.services.analytics_service import (
     analyze_current_traffic,
@@ -42,17 +45,19 @@ class HistoryArgs(EmptyArgs):
     end: str = Field(
         description="Fim exclusivo ISO 8601 com fuso horario."
     )
+    scenario: Literal["piloto-v1", "zona-sul-v1"] | None = Field(
+        default=None, description="piloto-v1: 27/11 a 03/12/2026; zona-sul-v1: 10/12 a 16/12/2026."
+    )
 
 class TemporalArgs(HistoryArgs):
     corridor: str | None = Field(
         default=None,
         description=(
-            "Corredor opcional. Valores aceitos: "
-            "salgado-filho, prudente, nevaldo-rocha, "
-            "antonio-basilio, romualdo-galvao. "
-            "Use null para todos os corredores."
+            "Identificador opcional do corredor no inventário do cenário."
         )
     )
+
+    neighborhood: str | None = Field(default=None, description="Nome do bairro no cenário Zona Sul.")
 
 class RouteArgs(EmptyArgs):
     origin_latitude: float = Field(ge=-90, le=90)
@@ -249,10 +254,11 @@ def current_analysis_tool():
     if not result["synchronized_snapshot"]:
         raise RuntimeError("Dados nao sincronizados.")
 
+    result["available_scenarios"] = scenario_catalog()
     return enrich_analysis(result)
 
 
-def historical_analysis_tool(start, end):
+def historical_analysis_tool(start, end, scenario=None):
 
     duration = (
         parse_timestamp(end) -
@@ -264,6 +270,9 @@ def historical_analysis_tool(start, end):
 
     if duration > 31 * 24 * 60 * 60 * 1000:
         raise ValueError("Limite de 31 dias por consulta.")
+
+    if scenario is not None:
+        return analyze_daily_traffic(start, end, scenario=scenario)
 
     result = analyze_historical_traffic(start, end)
 
@@ -354,14 +363,14 @@ REGISTRY = {
         HistoryArgs,
         historical_analysis_tool,
         "Analisa dados historicos do CrateDB em um periodo. "
-        "Utilize UTC-03:00 para horarios locais de Natal."
+        "Utilize UTC-03:00 para horarios locais de Natal. Informe o cenário quando solicitado."
     ),
 
     "get_current_traffic": (
         EmptyArgs,
         current_traffic_tool,
-        "Consulta observacoes detalhadas dos 15 sensores "
-        "e respectivos segmentos monitorados."
+        "Consulta observacoes detalhadas dos sensores ativos "
+        "e respectivos segmentos e bairros monitorados."
     ),
 
     "compare_routes": (
@@ -469,7 +478,7 @@ def execute_tool(name, arguments):
 
         validated = schema.model_validate(arguments)
 
-        data = add_local_snapshot_times(function(**validated.model_dump()))
+        data = add_local_snapshot_times(function(**validated.model_dump(exclude_unset=True)))
 
         return {
             "ok": True,

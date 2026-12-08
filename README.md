@@ -1,5 +1,9 @@
 # Natal Smart Traffic
 
+A Sprint 4 expande o inventário para a Zona Sul de Natal e mantém a semana histórica do piloto consultável. O mapa separa o limite administrativo, a área do grafo e os segmentos com sensores. Consulte a [metodologia, a validação e o roteiro](docs/SPRINT4.md).
+
+No Windows, prepare `.env.backend` com base em `.env.backend.example` e execute `.\iniciar_projeto.ps1` no PowerShell com os serviços FIWARE e Keyrock ativos. Selecione `NST_NETWORK=zona-sul-v1` para usar o inventário expandido gerado localmente. A interface abre em `http://localhost:5173`.
+
 Projeto acadêmico de mobilidade urbana inteligente — UFRN / Instituto Metrópole Digital. Expande a solução FIWARE de cidades inteligentes com uma malha viária direcionada, telemetria sintética, análise histórica, roteamento dinâmico e um assistente de IA com chamadas de ferramentas.
 
 **Escopo da Sprint 2:** backend experimental para uma região piloto de Natal/RN. O mapa usa dados do OpenStreetMap; as condições de tráfego são simuladas, não medições reais. O sistema não é um navegador de trânsito real nem opera semáforos físicos.

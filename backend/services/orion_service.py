@@ -6,7 +6,7 @@ from backend.config import (
     ORION_URL,
     FIWARE_TENANT,
     REQUEST_TIMEOUT,
-    SEGMENTS_PATH,
+    ACTIVE_SEGMENTS_PATH,
 )
 
 TRANSPORT = (
@@ -64,6 +64,7 @@ def normalize_traffic(entity, segment):
         "ref_road_segment": relationship,
         "corridor": segment["corridor"],
         "road_name": segment["name"],
+        "neighborhood": segment.get("neighborhood"),
         "edge": segment["edge"],
         "length_m": segment["length_m"],
         "reference_speed_kph": segment[
@@ -103,7 +104,7 @@ def normalize_traffic(entity, segment):
 def get_current_traffic():
     """Consulta os sensores do inventario geografico."""
 
-    with SEGMENTS_PATH.open(
+    with ACTIVE_SEGMENTS_PATH.open(
         encoding="utf-8"
     ) as file:
         inventory = json.load(file)
@@ -152,6 +153,7 @@ def get_current_traffic():
     return {
         "source": "Orion-LD",
         "synthetic_data": True,
+        "inventory_version": inventory.get("version", "piloto-v1"),
         "expected_sensors": len(
             inventory["segments"]
         ),

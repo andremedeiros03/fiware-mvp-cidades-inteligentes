@@ -38,5 +38,6 @@ geodata/output/
 # Credenciais locais
 .env.*
 !.env.example
+!.env.backend.example
 *.pem
 *.key

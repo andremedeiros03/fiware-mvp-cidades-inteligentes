@@ -35,6 +35,8 @@ Preparação e instalação estão no [README](../README.md). Os papéis e o pro
 
 ## Verificação local
 
+A homologação posterior informada pelo responsável confirmou autenticação, troca de papéis, painel, mapa, rotas, histórico e uma consulta ao Gemini sobre o último snapshot. O checkpoint local da versão homologada é `4d8009e`. Os registros abaixo correspondem à execução anterior, que ainda tinha validações manuais pendentes.
+
 - Suíte Python com 118 testes aprovados, incluindo expiração dos cookies web do Keyrock no logout, exigência de CSRF e acesso ao diagnóstico por papel e decisão do Keyrock. Build TypeScript/Vite e lint aprovados.
 - Inventário conferido com cinco corredores, 15 sensores, 10 semáforos e grafo de 2.687 nós e 6.127 arestas direcionadas.
 - O Orion-LD retornou um snapshot sincronizado de 15 sensores às 23h55 de 03/12/2026 em Fortaleza. O CrateDB retornou 32.305 registros no total e 30.237 na semana de referência. O ranking global confirmou 22h. A comparação do último snapshot retornou as três opções com economia de zero no par arquivado. A evidência histórica registra 54,53 segundos de economia.

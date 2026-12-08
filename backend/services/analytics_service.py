@@ -52,13 +52,16 @@ def group_by_corridor(records):
     return groups
 
 
-def analyze_current_traffic():
+def analyze_current_traffic(corridor_filter=None, neighborhood=None):
     """Analisa o último estado disponível no Orion-LD."""
 
     traffic = get_current_traffic()
+    selected = [obs for obs in traffic["observations"]
+                if (corridor_filter is None or obs["corridor"] == corridor_filter)
+                and (neighborhood is None or obs.get("neighborhood") == neighborhood)]
 
     groups = group_by_corridor(
-        traffic["observations"]
+        selected
     )
 
     corridors = []
@@ -102,7 +105,7 @@ def analyze_current_traffic():
         corridors.append({
             "corridor": corridor,
             "road_name": CORRIDOR_NAMES.get(
-                corridor, corridor
+                corridor, observations[0].get("road_name") or corridor
             ),
             "total_sensors": len(observations),
             "avg_speed_kph": safe_mean(speeds),
@@ -136,15 +139,15 @@ def analyze_current_traffic():
         "source": "Orion-LD",
         "analysis_type": "current",
         "synthetic_data": True,
-        "total_sensors": traffic["total_sensors"],
+        "total_sensors": len(selected),
         "expected_sensors": traffic["expected_sensors"],
         "total_corridors": len(corridors),
-        "avg_speed_kph": safe_mean([obs["speed_kph"] for obs in traffic["observations"]]),
+        "avg_speed_kph": safe_mean([obs["speed_kph"] for obs in selected]),
         "avg_occupancy_pct": safe_mean([
-            obs["occupancy"] * 100 for obs in traffic["observations"]
+            obs["occupancy"] * 100 for obs in selected
             if obs["occupancy"] is not None
         ]),
-        "avg_intensity": safe_mean([obs.get("intensity") for obs in traffic["observations"]]),
+        "avg_intensity": safe_mean([obs.get("intensity") for obs in selected]),
         "congestion_pct": percentage(
             sum(c["congested_segments"] for c in corridors),
             sum(c["known_congestion_samples"] for c in corridors),

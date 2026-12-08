@@ -16,7 +16,8 @@ from backend.services.agent_service import (
 
 from fastapi import FastAPI, HTTPException, Query, Depends
 from fastapi.responses import FileResponse
-from backend.config import BASE_DIR, GEODATA_DIR, SEGMENTS_PATH
+from backend.config import BASE_DIR, ACTIVE_GEODATA_DIR, ACTIVE_SEGMENTS_PATH, EXPANSION_DIR
+from backend.services.coverage_service import SCENARIOS, coverage, scenario_catalog, scenario_period_valid
 from backend.services.security_service import router as security_router, require_permission
 
 from backend.schemas.routing import RouteRequest
@@ -42,6 +43,7 @@ from backend.services.temporal_service import (
     analyze_daily_traffic,
     find_best_travel_period,
     compare_weekday_weekend,
+    select_sensors,
 )
 
 from backend.services.routing_service import (
@@ -162,6 +164,7 @@ def health():
 
     return {
         "status": "ok",
+        "inventory_version": "zona-sul-v1" if ACTIVE_GEODATA_DIR == EXPANSION_DIR else "piloto-v1",
         "service": "natal-smart-traffic",
         "version": app.version,
         "synthetic_data": True,
@@ -169,14 +172,18 @@ def health():
 
 
 @app.get("/traffic/current", tags=["Trafego"], dependencies=[Depends(require_permission)])
-def current_traffic(view: str = Query("snapshot", pattern="^(snapshot|segments|corridors|signals)$")):
+def current_traffic(view: str = Query("snapshot", pattern="^(snapshot|segments|corridors|signals|coverage|scenarios)$")):
 
     # The same traffic permission applies to the geographic inventory and live snapshot.
+    if view == "coverage":
+        return execute_service(lambda: coverage(ACTIVE_SEGMENTS_PATH.stat().st_mtime_ns))
+    if view == "scenarios":
+        return execute_service(scenario_catalog)
     if view != "snapshot":
         path = {
-            "segments": SEGMENTS_PATH,
-            "corridors": GEODATA_DIR / "monitored_roads.geojson",
-            "signals": GEODATA_DIR / "signals.geojson",
+            "segments": ACTIVE_SEGMENTS_PATH,
+            "corridors": ACTIVE_GEODATA_DIR / "monitored_roads.geojson",
+            "signals": ACTIVE_GEODATA_DIR / "signals.geojson",
         }[view]
         if not path.is_file():
             raise HTTPException(503, "Inventario geografico indisponivel.")
@@ -220,10 +227,11 @@ def traffic_history(
 
 
 @app.get("/analytics/current", tags=["Analises"], dependencies=[Depends(require_permission)])
-def current_analytics():
+def current_analytics(corridor: str | None = None, neighborhood: str | None = None):
 
     result = execute_service(
-        analyze_current_traffic
+        analyze_current_traffic if corridor is None and neighborhood is None else
+        lambda: analyze_current_traffic(corridor, neighborhood)
     )
 
     if not result["ok"]:
@@ -259,7 +267,7 @@ def historical_analytics(
     )
 
 
-def execute_temporal(function, start, end, corridor=None, *, full_days=False):
+def execute_temporal(function, start, end, corridor=None, *, full_days=False, scenario=None, neighborhood=None):
     """Valida parametros do cliente sem mascarar falhas internas."""
     try:
         start_local, end_local = parse_period(start, end)
@@ -268,6 +276,19 @@ def execute_temporal(function, start, end, corridor=None, *, full_days=False):
             raise ValueError("Melhores horarios exigem dias completos no horario local.")
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
+
+    if scenario is not None or neighborhood is not None:
+        if scenario not in (*SCENARIOS, None):
+            raise HTTPException(422, "Cenário histórico desconhecido.")
+        try:
+            select_sensors(corridor, scenario, neighborhood)
+        except ValueError as error:
+            raise HTTPException(422, "O recorte não possui sensores neste cenário.") from error
+        except FileNotFoundError as error:
+            raise HTTPException(503, "Inventário do cenário indisponível.") from error
+        if scenario is not None and not scenario_period_valid(scenario, start_local, end_local):
+            raise HTTPException(422, "Período fora da validade do cenário.")
+        return execute_service(lambda: function(start, end, corridor, scenario=scenario, neighborhood=neighborhood))
 
     if corridor is not None:
         metadata = execute_service(get_segment_metadata)
@@ -284,8 +305,10 @@ def hourly_analytics(
     start: str = Query(..., description="Inicio inclusivo ISO 8601 com fuso horario"),
     end: str = Query(..., description="Fim exclusivo ISO 8601 com fuso horario"),
     corridor: str | None = Query(None, description="Identificador do corredor (opcional)"),
+    scenario: str | None = None,
+    neighborhood: str | None = None,
 ):
-    return execute_temporal(analyze_hourly_traffic, start, end, corridor)
+    return execute_temporal(analyze_hourly_traffic, start, end, corridor, scenario=scenario, neighborhood=neighborhood)
 
 
 @app.get("/analytics/daily", tags=["Analises"], dependencies=[Depends(require_permission)])
@@ -293,8 +316,10 @@ def daily_analytics(
     start: str = Query(..., description="Inicio inclusivo ISO 8601 com fuso horario"),
     end: str = Query(..., description="Fim exclusivo ISO 8601 com fuso horario"),
     corridor: str | None = Query(None, description="Identificador do corredor (opcional)"),
+    scenario: str | None = None,
+    neighborhood: str | None = None,
 ):
-    return execute_temporal(analyze_daily_traffic, start, end, corridor)
+    return execute_temporal(analyze_daily_traffic, start, end, corridor, scenario=scenario, neighborhood=neighborhood)
 
 
 @app.get("/analytics/best-period", tags=["Analises"], dependencies=[Depends(require_permission)])
@@ -302,8 +327,10 @@ def best_period_analytics(
     start: str = Query(..., description="Inicio inclusivo a meia-noite local, ISO 8601"),
     end: str = Query(..., description="Fim exclusivo a meia-noite local, ISO 8601"),
     corridor: str | None = Query(None, description="Identificador do corredor (opcional)"),
+    scenario: str | None = None,
+    neighborhood: str | None = None,
 ):
-    return execute_temporal(find_best_travel_period, start, end, corridor, full_days=True)
+    return execute_temporal(find_best_travel_period, start, end, corridor, full_days=True, scenario=scenario, neighborhood=neighborhood)
 
 
 @app.get("/analytics/weekday-weekend", tags=["Analises"], dependencies=[Depends(require_permission)])
@@ -311,8 +338,10 @@ def weekday_weekend_analytics(
     start: str = Query(..., description="Inicio inclusivo ISO 8601 com fuso horario"),
     end: str = Query(..., description="Fim exclusivo ISO 8601 com fuso horario"),
     corridor: str | None = Query(None, description="Identificador do corredor (opcional)"),
+    scenario: str | None = None,
+    neighborhood: str | None = None,
 ):
-    return execute_temporal(compare_weekday_weekend, start, end, corridor)
+    return execute_temporal(compare_weekday_weekend, start, end, corridor, scenario=scenario, neighborhood=neighborhood)
 
 
 @app.post("/routes/compare", tags=["Rotas"], dependencies=[Depends(require_permission)])
