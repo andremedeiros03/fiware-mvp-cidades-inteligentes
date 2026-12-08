@@ -86,3 +86,71 @@ O inicializador compara a versão `0.4.0` e o inventário do FastAPI e pode subs
 Antes da apresentação, reinicie com o perfil local, confirme o retorno de `/api/health` com a revisão 0.4.0 e repita a troca entre cidadão e gestor no navegador. No histórico expandido, mostre as chaves e a cobertura apuradas e identifique a classificação parcial se houver lacunas. Ainda faltam o ensaio autenticado no navegador, uma resposta ao vivo do Gemini para a janela expandida e a confirmação final da ingestão.
 
 Na finalização, 125 testes Python, build e lint passaram. O teste isolado com os serviços locais verificou 75 sensores e 15 corredores no Orion-LD, camadas do mapa, coordenada externa rejeitada com 422, filtro combinado de bairro e corredor pela ferramenta do agente e o histórico piloto com 30.237 observações. As nove consultas SQL do Grafana passaram novamente para cada cenário. A conexão de automação do navegador esteve indisponível.
+
+## Banca de 08/12/2026
+
+### Preparação fora dos seis minutos
+
+Com a projeção desligada, execute no PowerShell:
+
+```powershell
+Set-Location 'C:\Users\medei\Desktop\fiware-semaforos'; $env:NST_NETWORK='zona-sul-v1'; $env:LLM_PROVIDER='gemini'; .\iniciar_projeto.ps1
+```
+
+O inicializador solicita os valores ausentes de `KEYROCK_CLIENT_ID`, `KEYROCK_CLIENT_SECRET` e `GEMINI_API_KEY`, um por vez, em campos sem eco. Use o ID e o segredo da aplicação OAuth existente no Keyrock e a chave Gemini do ambiente de demonstração. O comando usa as credenciais para o processo local, sem gravá-las em um arquivo. O callback esperado da aplicação Keyrock é `http://localhost:8000/auth/callback`. Se o perfil estiver em `.env.backend`, o mesmo inicializador reaproveita suas configurações.
+
+Anote os PIDs da simulação antes e compare depois da inicialização. A substituição atua no ouvinte verificado da porta 8000. O simulador é outro processo e publica diretamente no Mosquitto. As leituras de integridade vão diretamente aos bancos.
+
+```powershell
+Get-CimInstance Win32_Process -Filter "Name='python.exe'" | Where-Object { $_.CommandLine -match '-m sprint1\.expand_simulation\b' } | Select-Object ProcessId,CreationDate; Get-Content .\geodata\output\zona-sul-v1\official-resume.log -Tail 2
+Invoke-RestMethod 'http://localhost:5173/api/health' | Select-Object status,version,inventory_version
+```
+
+O estado esperado é `ok`, `0.4.0`, `zona-sul-v1` e a mesma identificação do simulador. Prepare as duas contas Keyrock e a aba autenticada do Grafana. Se o script não reconhecer o processo antigo ou se a verificação de saúde falhar, preserve a simulação e use as evidências locais do roteiro. Evite reiniciar o Compose durante a apresentação.
+
+### Roteiro de seis minutos
+
+| Tempo | Ação | Resultado esperado e alternativa |
+| --- | --- | --- |
+| 00:00–00:40 | Versão e acesso anônimo. Rode a consulta sem sessão e mostre o painel como cidadão. | `401` no comando; painel com 75 sensores e 15 corredores após o login. Se o Keyrock falhar, mostre somente o `401` e o teste automatizado já aprovado. |
+| 00:40–01:40 | Execute o ensaio MQTT abaixo. | Uma chave, QoS 1 confirmado, Orion verdadeiro e uma linha em cada banco, com os mesmos valores. Se a confirmação ao vivo falhar, mostre o recibo verificado do ensaio anterior e identifique sua data. |
+| 01:40–02:40 | Abra o mapa, alterne as camadas e mostre uma rota. | Sete bairros, limite técnico separado da região administrativa e 60 semáforos virtuais. Durante uma escrita, a rota dinâmica pode encontrar um snapshot ainda em atualização. Nesse caso, abra o experimento histórico arquivado. |
+| 02:40–03:30 | Mostre o Grafana no intervalo fixo de 00h a 01h em Fortaleza. | Seletor no cenário expandido e contagem de 900. Se o Grafana estiver indisponível, mostre a referência consultada diretamente dos bancos. |
+| 03:30–04:40 | Faça a pergunta ao Gemini. | Confira as contagens e a cobertura na tabela abaixo. Se a resposta demorar, mostre a referência local e informe que o provedor não respondeu neste ensaio. |
+| 04:40–06:00 | Abra o diagnóstico como cidadão, saia e entre como gestor. | `403` para cidadão e `200` para gestor. Use a mesma janela com a sessão Keyrock. Se a troca falhar, registre que o teste ao vivo ficou pendente e mostre a suíte automatizada. |
+
+Comandos da apresentação, cada um em uma única linha:
+
+```powershell
+curl.exe -sS -o NUL -w 'HTTP %{http_code}' http://localhost:5173/api/analytics/current
+Start-Process 'http://localhost:5173/'
+Get-Content .env.mqtt-simulator | ForEach-Object { $k,$v=$_ -split '=',2; if($k -in @('MQTT_USERNAME','MQTT_PASSWORD')){[Environment]::SetEnvironmentVariable($k,$v,'Process')} }; $env:CRATE_URL='http://127.0.0.1:4200'; $env:ORION_URL='http://127.0.0.1:1026'; $env:IOTA_URL='http://127.0.0.1:4041'; .\.venv-sprint1\Scripts\python.exe -m sprint1.demo_banca
+Start-Process 'http://localhost:5173/mapa'
+Start-Process 'http://localhost:3000/d/natal-scenarios?from=1796871600000&to=1796875199999&var-scenario=simulador-zona-sul-v1'
+Start-Process 'http://localhost:5173/api/admin/diagnostics'
+```
+
+Abra o diagnóstico na janela em que a conta está autenticada. Use a aba Rede do navegador para observar o código HTTP, sem projetar cookies, cabeçalhos ou a resposta de `/auth/me`. A checagem do Grafana usa uma janela histórica fixa e evita as horas ainda em publicação.
+
+Alternativas verificáveis:
+
+```powershell
+$env:CRATE_URL='http://127.0.0.1:4200'; $env:ORION_URL='http://127.0.0.1:1026'; .\.venv-sprint1\Scripts\python.exe -m sprint1.demo_banca --check
+Get-Content .\geodata\output\zona-sul-v1\banca-prova-verificada.json
+Get-Content .\geodata\output\zona-sul-v1\banca-referencia-gemini.json
+Invoke-RestMethod 'http://localhost:8000/demo/historical-route' | Select-Object time_saved_s,analysis_type
+python -m pytest -q tests/test_security_service.py
+```
+
+Pergunta ao Gemini: **“No cenário sintético zona-sul-v1, compare 00h–01h e 02h–03h de 10/12/2026 em America/Fortaleza. Para cada intervalo, informe observações registradas no CrateDB, esperadas, ausentes e cobertura. Identifique o intervalo com lacuna e deixe claro que os horários são sintéticos.”**
+
+| Intervalo em Fortaleza | Esperadas | CrateDB | Ausentes | Cobertura do CrateDB | PostgreSQL |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 00h–01h | 900 | 900 | 0 | 100% | 900 |
+| 02h–03h | 900 | 899 | 1 | 99,8889% | 900 |
+
+### Evidência obtida no ensaio
+
+- A publicação autenticada do ensaio confirmou QoS 1 para `banca-s4-29038a1a0da9`, em `2026-12-08T11:42:25Z`. Orion-LD, CrateDB e PostgreSQL confirmaram a mesma chave com **32 km/h, intensidade 21 e ocupação 18%**. Cada banco retornou uma linha. O dispositivo e o provedor `demo-banca-sprint4` são exclusivos do ensaio e ficam fora das seleções oficiais. A opção `--check` confirmou o mesmo recibo sem nova publicação.
+- Na checagem após o ensaio, a simulação oficial estava ativa. O checkpoint até 17h no relógio sintético registrava 15.298 chaves no CrateDB e 15.300 no PostgreSQL. As duas lacunas conhecidas permaneceram contabilizadas.
+- O frontend respondeu HTTP 200, e as chamadas anônimas de analytics e diagnóstico retornaram 401 pelo proxy. Os 21 testes automatizados de segurança passaram. A porta 8000 ainda servia 0.2.0. O endereço do Grafana respondeu com redirecionamento para login e o serviço respondeu HTTP 200 no health. A consulta exata do painel Grafana para a janela da banca retornou 900 no PostgreSQL. A janela de automação do navegador ficou indisponível e a sessão com a revisão 0.4.0 e Gemini ainda depende das credenciais. A visita autenticada às telas não foi homologada neste ensaio.
