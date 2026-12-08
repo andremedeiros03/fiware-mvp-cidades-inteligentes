@@ -105,7 +105,7 @@ def connect():
     if not username or not password:
         raise RuntimeError("Variáveis MQTT_USERNAME e MQTT_PASSWORD ausentes.")
     accepted = Event()
-    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, reconnect_on_failure=False)
     client.username_pw_set(username, password)
 
     def on_connect(_client, _userdata, _flags, reason, _properties):
