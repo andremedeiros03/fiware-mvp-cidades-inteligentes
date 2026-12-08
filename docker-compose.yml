@@ -43,7 +43,7 @@ services:
     container_name: postgres-db
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-draco_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-draco_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configure a senha local do PostgreSQL}
       POSTGRES_DB: ${POSTGRES_DB:-fiware_data}
     ports:
       - "127.0.0.1:5432:5432"
@@ -153,12 +153,15 @@ services:
 
   provisionamento:
     build: ./provisionamento
+    volumes:
+      - ./alertas/semaforos.py:/app/semaforos.py:ro
     profiles:
       - setup
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-draco_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-draco_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configure a senha local do PostgreSQL}
       POSTGRES_DB: ${POSTGRES_DB:-fiware_data}
+      ENABLE_ALERTAS: ${ENABLE_ALERTAS:-false}
     networks:
       - fiware-net
 
@@ -173,6 +176,15 @@ services:
       - MQTT_PORT=1883
     depends_on:
       - mosquitto
+    networks:
+      - fiware-net
+
+  alertas:
+    build: ./alertas
+    profiles:
+      - alertas
+    volumes:
+      - alertas-data:/dados
     networks:
       - fiware-net
 
@@ -191,7 +203,7 @@ services:
       FIWARE_PG_PORT: "5432"
       FIWARE_PG_DATABASE: ${POSTGRES_DB:-fiware_data}
       FIWARE_PG_USER: ${POSTGRES_USER:-draco_user}
-      FIWARE_PG_PASSWORD: ${POSTGRES_PASSWORD:-draco_password}
+      FIWARE_PG_PASSWORD: ${POSTGRES_PASSWORD:?Configure a senha local do PostgreSQL}
     volumes:
       - grafana-data:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
@@ -212,6 +224,7 @@ volumes:
   cratedata:
   mongo-iota-data:
   grafana-data:
+  alertas-data:
 
 networks:
   fiware-net:

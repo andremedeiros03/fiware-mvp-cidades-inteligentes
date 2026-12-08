@@ -11,7 +11,7 @@ QUANTUMLEAP = os.environ.get("QUANTUMLEAP_URL", "http://quantumleap:8668")
 CRATE = os.environ.get("CRATE_URL", "http://cratedb:4200")
 NIFI = os.environ.get("NIFI_URL", "http://draco:9090")
 POSTGRES_USER = os.environ.get("POSTGRES_USER", "draco_user")
-POSTGRES_PASSWORD = os.environ.get("POSTGRES_PASSWORD", "draco_password")
+POSTGRES_PASSWORD = os.environ.get("POSTGRES_PASSWORD")
 POSTGRES_DB = os.environ.get("POSTGRES_DB", "fiware_data")
 
 TENANT = "transito"
@@ -151,10 +151,10 @@ def provision_devices():
         log("criado", f"device {device_id}")
 
 
-def provision_subscription(body):
+def provision_subscription(body, headers=ORION_HEADERS):
     url = f"{ORION}/ngsi-ld/v1/subscriptions"
-    request("DELETE", f"{url}/{body['id']}", headers=ORION_HEADERS, accept=(204, 404))
-    request("POST", url, body, ORION_HEADERS)
+    request("DELETE", f"{url}/{body['id']}", headers=headers, accept=(204, 404))
+    request("POST", url, body, headers)
     log("criado", f"subscription {body['id']}")
 
 
@@ -251,7 +251,39 @@ def provision_draco_flow():
     log("criado", "fluxo NiFi ListenHTTP -> NGSIToPostgreSQL -> LogAttribute")
 
 
+def provision_signals():
+    from semaforos import SEGMENTS, device as signal_device
+
+    entities = f"{ORION}/ngsi-ld/v1/entities"
+    for segment, signal_id in SEGMENTS.items():
+        status, _ = request("GET", f"{entities}/{signal_id}", headers={"NGSILD-Tenant": TENANT}, accept=(200, 404))
+        if status == 404:
+            request("POST", entities, signal_device(segment),
+                    {"NGSILD-Tenant": TENANT, "Content-Type": "application/ld+json"})
+
+    alert_context = "https://smart-data-models.github.io/dataModel.Alert/context.jsonld"
+    headers = {**ORION_HEADERS, "Link": LINK.replace(CONTEXT, alert_context)}
+    controller = subscription("planos-semaforicos", "Planos por episódio de congestionamento",
+                              "http://alertas:8080/semaforos")
+    controller["entities"] = [{"type": "Alert"}]
+    controller["watchedAttributes"] = ["dateIssued", "validTo", "subCategory", "alertSource"]
+    controller["notification"]["format"] = "normalized"
+    provision_subscription(controller, headers)
+    # Inclui episódios já existentes em instalações da etapa anterior.
+    offset = 0
+    while True:
+        _, events = request("GET", f"{entities}?type=Alert&limit=100&offset={offset}", headers=headers)
+        if events:
+            request("POST", "http://alertas:8080/semaforos", {"data": events})
+        if len(events) < 100:
+            break
+        offset += len(events)
+
+
 def main():
+    if not POSTGRES_PASSWORD:
+        sys.exit("[erro] Configure POSTGRES_PASSWORD antes do provisionamento.")
+    enable_alertas = os.getenv("ENABLE_ALERTAS", "false").lower() == "true"
     wait_for("Orion-LD", f"{ORION}/version")
     wait_for("IoT Agent JSON", f"{IOTA}/iot/about")
     wait_for("QuantumLeap", f"{QUANTUMLEAP}/version")
@@ -259,6 +291,8 @@ def main():
     wait_for("Draco (NiFi)", f"{NIFI}/nifi-api/flow/templates")
 
     provision_road_segments()
+    if enable_alertas:
+        provision_signals()
     provision_service_group()
     provision_devices()
     provision_subscription(subscription(
@@ -273,6 +307,12 @@ def main():
         "Persistência de TrafficFlowObserved no Draco",
         "http://fiware-draco:5050/v2/notify",
     ))
+    if enable_alertas:
+        detector = subscription("alertas-trafego", "Detecção de congestionamento por trecho", "http://alertas:8080/notify")
+        detector["watchedAttributes"] = ["occupancy", "dateObserved"]
+        detector["notification"]["format"] = "normalized"
+        detector["notification"]["attributes"] = ["occupancy", "dateObserved", "refRoadSegment"]
+        provision_subscription(detector)
     log("ok", "provisionamento concluído")
 
 

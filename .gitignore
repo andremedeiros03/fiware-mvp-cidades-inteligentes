@@ -39,5 +39,6 @@ geodata/output/
 .env.*
 !.env.example
 !.env.backend.example
+!.env.*.example
 *.pem
 *.key
