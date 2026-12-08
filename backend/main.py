@@ -17,7 +17,7 @@ from backend.services.agent_service import (
 from fastapi import FastAPI, HTTPException, Query, Depends
 from fastapi.responses import FileResponse
 from backend.config import BASE_DIR, ACTIVE_GEODATA_DIR, ACTIVE_SEGMENTS_PATH, EXPANSION_DIR
-from backend.services.coverage_service import SCENARIOS, coverage, scenario_catalog, scenario_period_valid
+from backend.services.coverage_service import SCENARIOS, coverage, scenario_catalog, scenario_period_valid, segment_jurisdictions
 from backend.services.security_service import router as security_router, require_permission
 
 from backend.schemas.routing import RouteRequest
@@ -63,7 +63,7 @@ app = FastAPI(
         "recomendacao dinamica de rotas. "
         "Todos os dados de trafego sao sinteticos."
     ),
-    version="0.2.0",
+    version="0.4.0",
     contact={
         "name": "Projeto academico - UFRN / IMD"
     }
@@ -172,13 +172,15 @@ def health():
 
 
 @app.get("/traffic/current", tags=["Trafego"], dependencies=[Depends(require_permission)])
-def current_traffic(view: str = Query("snapshot", pattern="^(snapshot|segments|corridors|signals|coverage|scenarios)$")):
+def current_traffic(view: str = Query("snapshot", pattern="^(snapshot|segments|corridors|signals|coverage|scenarios|jurisdictions)$")):
 
     # The same traffic permission applies to the geographic inventory and live snapshot.
     if view == "coverage":
         return execute_service(lambda: coverage(ACTIVE_SEGMENTS_PATH.stat().st_mtime_ns))
     if view == "scenarios":
         return execute_service(scenario_catalog)
+    if view == "jurisdictions":
+        return execute_service(segment_jurisdictions)
     if view != "snapshot":
         path = {
             "segments": ACTIVE_SEGMENTS_PATH,

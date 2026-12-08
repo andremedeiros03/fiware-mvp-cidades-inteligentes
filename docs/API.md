@@ -3,6 +3,7 @@
 ## Cobertura e cenários da Sprint 4
 
 - `GET /traffic/current?view=coverage` entrega limites, versão, métricas do grafo, extensão monitorada e contagens do inventário ativo. A cobertura representa a extensão direcionada instrumentada dividida pela extensão de todas as arestas do grafo.
+- `GET /traffic/current?view=jurisdictions` entrega, por segmento, extensões calculadas da interseção com a malha de bairros do IBGE. Partes sem classificação aparecem com município nulo.
 - `GET /traffic/current?view=scenarios` lista inventários, provedores, períodos, corredores, bairros com sensores e contagens esperadas. O catálogo descreve a janela prevista mesmo durante a ingestão. Os endpoints temporais informam contagem e cobertura efetivas.
 - `GET /analytics/current` aceita filtros opcionais `corridor` e `neighborhood`. Os quatro endpoints temporais aceitam `scenario`, `corridor` e `neighborhood`. Sem cenário, o contrato legado continua usando o inventário piloto. Para `scenario=zona-sul-v1`, envie datas dentro de 10 a 16/12/2026 em Fortaleza, com fim exclusivo.
 - Em `POST /routes/compare`, origem e destino são validados no polígono técnico com `NST_NETWORK=zona-sul-v1`. O retorno inclui o ajuste de cada ponto ao nó viário, em metros. As três rotas continuam disponíveis.

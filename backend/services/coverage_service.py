@@ -66,3 +66,8 @@ def coverage(revision):
 def routing_area():
     data = coverage(ACTIVE_SEGMENTS_PATH.stat().st_mtime_ns)
     return next(shape(f["geometry"]) for f in data["boundaries"]["features"] if f["properties"]["kind"] == "routing")
+
+
+def segment_jurisdictions():
+    path = ACTIVE_GEODATA_DIR / "jurisdictions.json"
+    return inventory(path).get("segments", {}) if path.is_file() else {}

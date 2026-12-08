@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([switch]$NonInteractive)
+param([switch]$NonInteractive, [switch]$RestartFrontend)
 
 $ErrorActionPreference = 'Stop'
 $project = $PSScriptRoot
@@ -39,17 +39,30 @@ function Find-Executable($name, $fallback) {
     throw "Executavel ausente. Instale $name."
 }
 
-function Test-Port($port, $signature) {
+function Get-ProjectListener($port, $signature) {
     $listeners = @(Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue)
-    if (!$listeners) { return $false }
-    foreach ($listener in $listeners) {
-        $process = Get-CimInstance Win32_Process -Filter "ProcessId=$($listener.OwningProcess)"
-        if ($process.CommandLine -notlike "*$project*" -or $process.CommandLine -notlike "*$signature*") {
+    foreach ($owner in ($listeners.OwningProcess | Sort-Object -Unique)) {
+        $process = Get-CimInstance Win32_Process -Filter "ProcessId=$owner"
+        $commandLine = ([string]$process.CommandLine).Replace('/', '\')
+        if ($commandLine -notmatch $signature -or $commandLine -notmatch ([regex]::Escape($project) + '(?:\\|["\s]|$)')) {
             throw "Porta $port ocupada por processo sem identificacao deste script. Confira o terminal do servico antes de reiniciar."
         }
+        $process
     }
-    Write-Host "Processo do projeto ja esta ouvindo na porta $port."
-    return $true
+}
+
+function Stop-ProjectListener($port, $signature, $previous) {
+    $current = @(Get-ProjectListener $port $signature)
+    foreach ($process in $current) {
+        if (!($previous | Where-Object { $_.ProcessId -eq $process.ProcessId -and $_.CreationDate -eq $process.CreationDate })) {
+            throw "O processo da porta $port mudou durante a verificacao."
+        }
+        Stop-Process -Id $process.ProcessId
+        Wait-Process -Id $process.ProcessId -Timeout 10 -ErrorAction SilentlyContinue
+    }
+    if (Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue) {
+        throw "A porta $port segue ocupada. Confira o processo no terminal de origem."
+    }
 }
 
 $localPython = Join-Path $project '.venv-sprint1/Scripts/python.exe'
@@ -63,33 +76,48 @@ foreach ($url in @('http://localhost:3005/auth/login','http://localhost:1026/ver
     try { Invoke-WebRequest -UseBasicParsing -Uri $url -TimeoutSec 5 | Out-Null }
     catch { throw "Servico local indisponivel em $url. Inicie os Compose ja configurados." }
 }
-$backendRunning = Test-Port 8000 'uvicorn'
-$frontendRunning = Test-Port 5173 'vite'
+$backendSignature = '(?i)(?:\s|")uvicorn(?:\s|")\s*backend\.main:app(?:\s|"|$)'
+$frontendSignature = '(?i)\\vite(?:\\bin\\vite\.js|\.js|\.cmd)(?:\s|"|$)'
+$backendProcesses = @(Get-ProjectListener 8000 $backendSignature)
+$frontendProcesses = @(Get-ProjectListener 5173 $frontendSignature)
+$backendRunning = $backendProcesses.Count -gt 0
+$frontendRunning = $frontendProcesses.Count -gt 0
 $expectedNetwork = if ($env:NST_NETWORK) { $env:NST_NETWORK } else { 'piloto-v1' }
+$restartBackend = $false
 if ($backendRunning) {
-    try { $health = Invoke-RestMethod -Uri 'http://127.0.0.1:8000/health' -TimeoutSec 5 }
-    catch { throw 'O FastAPI ativo nao respondeu. Confira o terminal do processo na porta 8000.' }
-    if ($health.inventory_version -ne $expectedNetwork) {
-        throw "O FastAPI ativo usa outra revisao ou inventario. Encerre-o no terminal de origem e execute novamente para $expectedNetwork."
-    }
+    try {
+        $health = Invoke-RestMethod -Uri 'http://127.0.0.1:8000/health' -TimeoutSec 5
+        $restartBackend = $health.inventory_version -ne $expectedNetwork -or $health.version -ne '0.4.0'
+    } catch { $restartBackend = $true }
 }
-if (!$backendRunning) {
+if (!$backendRunning -or $restartBackend) {
     $providerKey = if ($env:LLM_PROVIDER -eq 'gemini') { 'GEMINI_API_KEY' } else { 'GROQ_API_KEY' }
-    foreach ($name in @('KEYROCK_CLIENT_ID','KEYROCK_CLIENT_SECRET',$providerKey)) {
-        if (![Environment]::GetEnvironmentVariable($name,'Process')) {
-            if ($NonInteractive) { throw "Configuracao ausente ($name). Preencha .env.backend." }
+    $missing = @(@('KEYROCK_CLIENT_ID','KEYROCK_CLIENT_SECRET',$providerKey) | Where-Object {
+        ![Environment]::GetEnvironmentVariable($_,'Process')
+    })
+    if ($NonInteractive -and $missing.Count) {
+        throw "Configuracao ausente ($($missing -join ', ')). Processos existentes preservados. Preencha .env.backend."
+    }
+    foreach ($name in $missing) {
             $secret = Read-Host "Informe $name (somente para esta inicializacao)" -AsSecureString
             $value = [Net.NetworkCredential]::new('', $secret).Password
             if (!$value) { throw "Configuracao ausente ($name)." }
             [Environment]::SetEnvironmentVariable($name,$value,'Process')
             Remove-Variable value,secret
-        }
     }
 }
 $vite = Join-Path $project 'frontend/node_modules/vite/bin/vite.js'
-if (!$frontendRunning -and !(Test-Path -LiteralPath $vite)) {
+if ((!$frontendRunning -or $RestartFrontend) -and !(Test-Path -LiteralPath $vite)) {
     & $npm --prefix (Join-Path $project 'frontend') ci
     if ($LASTEXITCODE -ne 0) { throw 'Falha ao instalar dependencias do frontend.' }
+}
+if ($restartBackend) {
+    Stop-ProjectListener 8000 $backendSignature $backendProcesses
+    $backendRunning = $false
+}
+if ($RestartFrontend -and $frontendRunning) {
+    Stop-ProjectListener 5173 $frontendSignature $frontendProcesses
+    $frontendRunning = $false
 }
 if (!$backendRunning) {
     Start-Process -FilePath $python -WorkingDirectory $project -WindowStyle Hidden -ArgumentList "-m uvicorn backend.main:app --app-dir `"$project`" --host 127.0.0.1 --port 8000 --no-access-log" | Out-Null
@@ -100,7 +128,10 @@ if (!$frontendRunning) {
 foreach ($url in @('http://127.0.0.1:8000/health','http://localhost:5173/api/health')) {
     $ready = $false
     for ($i=0; $i -lt 20 -and !$ready; $i++) {
-        try { $ready = (Invoke-RestMethod -Uri $url -TimeoutSec 2).inventory_version -eq $expectedNetwork }
+        try {
+            $health = Invoke-RestMethod -Uri $url -TimeoutSec 2
+            $ready = $health.inventory_version -eq $expectedNetwork -and $health.version -eq '0.4.0'
+        }
         catch { Start-Sleep -Milliseconds 500 }
     }
     if (!$ready) { throw "O processo nao confirmou a inicializacao em $url." }

@@ -48,6 +48,13 @@ function trafficCondition(observation?: Observation) {
 
 export default function TrafficMap() {
   const coverage = useCoverage()
+  const jurisdictions = useQuery({
+    queryKey: ['segment-jurisdictions'],
+    queryFn: () => api<Record<string, {municipality: string | null; length_m: number}[]>>('/traffic/current?view=jurisdictions'),
+    enabled: coverage.data?.version === 'zona-sul-v1',
+  })
+  const locationLabel = (id: string) => jurisdictions.data?.[id]?.map(part =>
+    `${part.municipality ?? 'Limite não classificado'} · ${formatNumber(part.length_m, ' m')}`).join(' / ')
   const [visible, setVisible] = useState({ area: true, corridors: true, segments: true, sensors: true, signals: true })
   const [neighborhood, setNeighborhood] = useState('')
   const [corridor, setCorridor] = useState('')
@@ -102,6 +109,7 @@ export default function TrafficMap() {
         return <Polyline key={segment.id} positions={segment.geometry.coordinates.map(mapPosition)}
           pathOptions={{ color: condition.color, weight: 5 }}>
           <Popup><strong>{segment.name}</strong><br />Segmento {segment.id}<br />
+            {locationLabel(segment.id) && <>{locationLabel(segment.id)}<br /></>}
             {formatNumber(segment.length_m, ' m')} · {condition.label}</Popup>
         </Polyline>
       })}
@@ -111,6 +119,7 @@ export default function TrafficMap() {
         return <CircleMarker key={segment.sensor_id} center={mapPosition(segment.sensor_location)} radius={7}
           pathOptions={{ color: condition.color, fillColor: '#f8fafc', fillOpacity: 1, weight: 3 }}>
           <Popup><strong>{segment.name}</strong><br />Sensor {segment.sensor_id}<br />
+            {locationLabel(segment.id) && <>{locationLabel(segment.id)}<br /></>}
             {condition.label}<br />Velocidade {formatNumber(observation?.speed_kph, ' km/h')}<br />
             Ocupação {formatNumber(observation?.occupancy == null ? null : observation.occupancy * 100, '%')}<br />
             Intensidade {formatNumber(observation?.intensity, ' veíc./5 min')}<br />

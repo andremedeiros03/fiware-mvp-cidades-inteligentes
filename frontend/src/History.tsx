@@ -111,7 +111,7 @@ export default function History() {
   }
 
   return <section className="space-y-5">
-    <Heading title="Análises históricas" description="Observações sintéticas consolidadas no CrateDB por dateObserved. Horários em America/Fortaleza (UTC−03:00)." />
+    <Heading title="Análises históricas" description="O calendário pertence à simulação e pode conter datas futuras. As séries usam dateObserved no CrateDB, em America/Fortaleza (UTC−03:00)." />
     {scenarios.error && <Status message={scenarios.error.message} error retry={() => void scenarios.refetch()} />}
     <form className={`${panel} flex flex-wrap items-end gap-4`} onSubmit={submit}>
       <label className="grid gap-1 text-sm">Cenário<select className={field} value={draft.scenario} onChange={event => {
