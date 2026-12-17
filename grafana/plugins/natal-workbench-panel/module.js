@@ -8,6 +8,63 @@ System.register(["react", "@grafana/data"], function (exports) {
     const routeLabels = {shortest: "Menor distância", reference: "Referência", dynamic: "Dinâmica"};
     const number = new Intl.NumberFormat("pt-BR", {maximumFractionDigits: 2});
 
+    function RouteMap({coverage, corridors, selection, route, onPick}) {
+        const h = React.createElement;
+        const boundary = coverage?.features.find(item => item.properties.kind === "routing");
+        if (!boundary) return null;
+        const polygons = boundary.geometry.type === "Polygon" ? [boundary.geometry.coordinates] : boundary.geometry.coordinates;
+        const vertices = polygons.flat(2);
+        const [west, south, east, north] = vertices.reduce(([w, s, e, n], [lon, lat]) =>
+            [Math.min(w, lon), Math.min(s, lat), Math.max(e, lon), Math.max(n, lat)],
+        [Infinity, Infinity, -Infinity, -Infinity]);
+        const width = 720, height = 370, pad = 28;
+        const longitudeScale = Math.cos((south + north) * Math.PI / 360);
+        const scale = Math.min((width - 2 * pad) / ((east - west) * longitudeScale), (height - 2 * pad) / (north - south));
+        const project = ([lon, lat]) => [width / 2 + (lon - (west + east) / 2) * longitudeScale * scale,
+            height / 2 - (lat - (south + north) / 2) * scale];
+        function pick(event) {
+            if (!onPick) return;
+            const svg = event.currentTarget.ownerSVGElement;
+            const matrix = svg.getScreenCTM();
+            if (!matrix) return;
+            const pointer = svg.createSVGPoint();
+            pointer.x = event.clientX;
+            pointer.y = event.clientY;
+            const {x, y} = pointer.matrixTransform(matrix.inverse());
+            onPick({latitude: ((north + south) / 2 + (height / 2 - y) / scale).toFixed(6),
+                longitude: ((east + west) / 2 + (x - width / 2) / (scale * longitudeScale)).toFixed(6)});
+        }
+        const linePath = coordinates => coordinates.map((point, i) => `${i ? "L" : "M"}${project(point).join(",")}`).join(" ");
+        const geometryPath = item => {
+            const geometry = item.geometry;
+            if (geometry?.type === "LineString") return linePath(geometry.coordinates);
+            if (geometry?.type === "MultiLineString") return geometry.coordinates.map(linePath).join(" ");
+            return "";
+        };
+        const path = polygons.flat().map(ring => linePath(ring) + " Z").join(" ");
+        const routeGeometry = route?.routes?.dynamic?.geojson;
+        const routeFeatures = routeGeometry?.type === "FeatureCollection" ? routeGeometry.features : routeGeometry ? [routeGeometry] : [];
+        const marker = (name, point, color) => {
+            if (!point?.longitude || !point.latitude) return null;
+            const [cx, cy] = project([Number(point.longitude), Number(point.latitude)]);
+            return h("circle", {key: name, cx, cy, r: 6, fill: color, stroke: "#0c1421", strokeWidth: 2,
+                pointerEvents: "none"}, h("title", null, name));
+        };
+        return h("figure", {style: {margin: "0 0 12px", maxWidth: 780}},
+            h("svg", {viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": "Mapa da área coberta pelo roteamento em Natal",
+                style: {display: "block", width: "100%", background: "#0c1421", borderRadius: 8}},
+                h("path", {d: path, fill: "#173952", fillRule: "evenodd", stroke: "#72b7ef", strokeWidth: 2,
+                    pointerEvents: "fill", style: {cursor: onPick ? "crosshair" : undefined}, onClick: pick}),
+                ...(corridors?.features || []).map((feature, i) => h("path", {key: `road-${i}`, d: geometryPath(feature),
+                    fill: "none", stroke: "#6896b2", strokeWidth: 1.5, pointerEvents: "none"})),
+                ...routeFeatures.map((feature, i) => h("path", {key: `route-${i}`, d: geometryPath(feature),
+                    fill: "none", stroke: "#f9ca62", strokeWidth: 4, strokeLinecap: "round", pointerEvents: "none"})),
+                marker("Origem", selection.origin, "#78e3b5"), marker("Destino", selection.destination, "#ff9d9d"),
+                h("text", {x: 20, y: 32, fill: "#ecf4fc", fontSize: 15}, "↑ N")),
+            h("figcaption", {style: {paddingTop: 6}}, "Azul: área de roteamento e vias monitoradas. Verde: origem. Rosa: destino.",
+                route ? " Amarelo: rota dinâmica." : "", " Geometria © OpenStreetMap contributors."));
+    }
+
     async function request(path, options = {}) {
         const response = await fetch(API + path, {...options, credentials: "include"});
         const result = await response.json();
@@ -25,6 +82,12 @@ System.register(["react", "@grafana/data"], function (exports) {
         const [message, setMessage] = React.useState("Consultando a sessão do Keyrock…");
         const [busy, setBusy] = React.useState(false);
         const [route, setRoute] = React.useState(null);
+        const [coverage, setCoverage] = React.useState(null);
+        const [corridors, setCorridors] = React.useState(null);
+        const [mapStatus, setMapStatus] = React.useState("");
+        const [pickTarget, setPickTarget] = React.useState("origin");
+        const [selection, setSelection] = React.useState(() => Object.fromEntries(points.map(([, key, latitude, longitude]) =>
+            [key, {latitude, longitude}])));
         const [messages, setMessages] = React.useState([]);
         const [diagnostic, setDiagnostic] = React.useState(null);
         React.useEffect(() => {
@@ -36,6 +99,20 @@ System.register(["react", "@grafana/data"], function (exports) {
             });
             return () => { mounted = false; };
         }, []);
+        React.useEffect(() => {
+            if (!identity) return;
+            let mounted = true;
+            setMapStatus("Carregando a área de roteamento…");
+            request("/traffic/current?view=coverage").then(data => {
+                if (mounted) { setCoverage(data.boundaries); setMapStatus(""); }
+            }).catch(() => {
+                if (mounted) setMapStatus("Não foi possível carregar a área de roteamento.");
+            });
+            request("/traffic/current?view=corridors").then(data => {
+                if (mounted) setCorridors(data);
+            }).catch(() => {});
+            return () => { mounted = false; };
+        }, [identity]);
 
         async function run(action) {
             setBusy(true);
@@ -64,6 +141,12 @@ System.register(["react", "@grafana/data"], function (exports) {
             run(async () => setRoute(await post("/routes/compare", body)));
         }
 
+        function pickPoint(point) {
+            setSelection(previous => ({...previous, [pickTarget]: point}));
+            setRoute(null);
+            setPickTarget(pickTarget === "origin" ? "destination" : "origin");
+        }
+
         function chat(event) {
             event.preventDefault();
             const question = String(new FormData(event.currentTarget).get("question")).trim();
@@ -74,8 +157,16 @@ System.register(["react", "@grafana/data"], function (exports) {
             });
         }
 
-        const field = (label, name, initial, limit) => h("label", {key: name, style: {display: "grid", gap: 3}},
-            label, h("input", {name, type: "number", min: -limit, max: limit, step: "any", required: true, defaultValue: initial}));
+        const field = (label, key, coordinate, suffix, limit) => {
+            const name = key + suffix;
+            return h("label", {key: name, style: {display: "grid", gap: 3}}, label,
+                h("input", {name, type: "number", min: -limit, max: limit, step: "any", required: true,
+                    value: selection[key][coordinate], onChange: event => {
+                        const value = event.currentTarget.value;
+                        setSelection(previous => ({...previous, [key]: {...previous[key], [coordinate]: value}}));
+                        setRoute(null);
+                    }}));
+        };
         const button = (text, props = {}) => h("button", {disabled: busy, ...props}, text);
         const json = value => h("pre", {style: {whiteSpace: "pre-wrap"}}, JSON.stringify(value, null, 2));
         const status = h("p", {role: "status", "aria-live": "polite"}, busy ? "Processando…" : message);
@@ -90,9 +181,16 @@ System.register(["react", "@grafana/data"], function (exports) {
                 })}), status),
             h("form", {onSubmit: compare},
                 h("h3", null, "Calcular novas rotas"),
-                ...points.map(([name, key, lat, lon]) => h("fieldset", {key, disabled: busy,
+                coverage && h("div", {role: "group", "aria-label": "Ponto a marcar no mapa", style: {display: "flex", gap: 8}},
+                    ...points.map(([name, key]) => button("Marcar " + name.toLowerCase(), {key, type: "button",
+                        "aria-pressed": pickTarget === key, onClick: () => setPickTarget(key)}))),
+                coverage && h("p", {"aria-live": "polite"}, "Clique na área azul para marcar " +
+                    (pickTarget === "origin" ? "a origem." : "o destino.")),
+                h(RouteMap, {coverage, corridors, selection, route, onPick: busy ? null : pickPoint}),
+                mapStatus && h("p", {role: "status"}, mapStatus),
+                ...points.map(([name, key]) => h("fieldset", {key, disabled: busy,
                     style: {display: "flex", gap: 12, marginBottom: 8}}, h("legend", null, name),
-                    field("Latitude", key + "-lat", lat, 90), field("Longitude", key + "-lon", lon, 180))),
+                    field("Latitude", key, "latitude", "-lat", 90), field("Longitude", key, "longitude", "-lon", 180))),
                 button("Comparar rotas", {type: "submit"}),
                 route && h("div", null,
                     h("p", null, "Economia da rota dinâmica: " + number.format(route.time_saved_s) + " s"),
