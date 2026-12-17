@@ -16,6 +16,7 @@ from backend.services.agent_service import (
 
 from fastapi import FastAPI, HTTPException, Query, Depends
 from fastapi.responses import FileResponse
+from fastapi.middleware.cors import CORSMiddleware
 from backend.config import BASE_DIR, ACTIVE_GEODATA_DIR, ACTIVE_SEGMENTS_PATH, EXPANSION_DIR
 from backend.services.coverage_service import SCENARIOS, coverage, scenario_catalog, scenario_period_valid, segment_jurisdictions
 from backend.services.security_service import router as security_router, require_permission
@@ -71,6 +72,13 @@ app = FastAPI(
 
 
 app.include_router(security_router)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000"],
+    allow_credentials=True,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "X-CSRF-Token"],
+)
 
 def execute_service(function, *args):
     """Executa um servico e trata falhas de infraestrutura."""

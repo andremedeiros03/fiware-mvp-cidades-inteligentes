@@ -1,5 +1,28 @@
 # Sprint 4 — Zona Sul de Natal
 
+## Gravação da reposição no Grafana
+
+Entre no Grafana e abra o painel **Natal Smart Traffic — reposição (dados sintéticos)**, na pasta FIWARE. Use o link **Zona Sul de Natal** no topo para aplicar o intervalo histórico da expansão. Mostre os indicadores, o mapa de sensores e semáforos e o último instante persistido no intervalo. Selecione um corredor para mostrar como o filtro afeta os sensores e as medições. Os semáforos representam o inventário do cenário inteiro.
+
+Mostre os quatro gráficos temporais, o resumo por corredor, o perfil por hora e a comparação entre dias úteis e fim de semana. O link **Região piloto** troca o inventário e abre o intervalo do piloto. Na seção histórica de rotas, apresente os 54,53 segundos de economia no caso registrado. No painel **Rotas, assistente e diagnóstico**, entre com Keyrock para calcular uma rota a partir de duas coordenadas, enviar uma pergunta ao assistente e demonstrar o diagnóstico com uma conta `traffic_manager`. O assistente usa o provedor e a chave configurados no backend.
+
+### Executar pelo terminal PowerShell do VS Code
+
+Na raiz do projeto, preencha `.env.backend` a partir de `.env.backend.example`, mantendo os valores existentes. Use o Client ID e o Client Secret da aplicação Keyrock e a chave do provedor LLM selecionado. Encerre uma instância anterior do Uvicorn no terminal em que ela foi iniciada antes de subir o backend com a nova revisão.
+
+```powershell
+if (!(Test-Path .env.backend)) { Copy-Item .env.backend.example .env.backend }
+code .env.backend
+docker compose --env-file .env.keyrock -f docker-compose.keyrock.yml up -d --no-recreate
+docker compose up -d --no-recreate
+docker compose up -d --no-deps grafana
+.\.venv-sprint1\Scripts\python.exe -m uvicorn backend.main:app --env-file .env.backend --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+Use `localhost` para abrir o Grafana e entrar no Keyrock. O Compose carrega o plugin local `natal-workbench-panel` pelo identificador específico. Confirme que o login do Grafana já funciona e que a configuração de OAuth usa o callback `http://localhost:8000/auth/callback`. O painel chama a API diretamente na porta 8000. [Painel da reposição](http://localhost:3000/d/natal-reposicao)
+
+Na entrega individual, envie os slides, o link do repositório e o vídeo. Identifique como sintéticos os dados demonstrados. [Painel da reposição](http://localhost:3000/d/natal-reposicao)
+
 ## Arquitetura e proteção do piloto
 
 O React acessa o FastAPI pelo proxy Vite. O Keyrock continua decidindo acesso aos recursos existentes. Orion-LD recebe a telemetria MQTT autenticada via IoT Agent e notifica QuantumLeap e Draco. O CrateDB fornece as séries da API e o PostgreSQL alimenta o Grafana. As ferramentas do Gemini e do Groq reutilizam os serviços do backend.

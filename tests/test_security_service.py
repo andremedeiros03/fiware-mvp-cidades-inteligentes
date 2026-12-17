@@ -89,15 +89,20 @@ def test_bad_json(local, monkeypatch):
     assert local.get("/traffic/current",headers=AUTH).status_code == 502
 
 
-def test_oauth_session(local, monkeypatch):
+@pytest.mark.parametrize("destination,redirect", [
+    (None, "http://localhost:5173/"),
+    ("grafana", "http://localhost:3000/d/natal-reposicao"),
+])
+def test_oauth_session(local, monkeypatch, destination, redirect):
     upstream=Mock(side_effect=[reply(body={"access_token":"private-token","refresh_token":"private-refresh","expires_in":600}), reply(body=identity()), reply(body=identity()), reply(body=identity()), reply(body=identity("Permit")),reply(),reply()])
     monkeypatch.setattr(sec.requests,"request",upstream)
-    login=local.get("/auth/login",follow_redirects=False)
+    login=local.get("/auth/login", params={"destination": destination} if destination else {}, follow_redirects=False)
     state=parse_qs(urlsplit(login.headers["location"]).query)["state"][0]
     assert "HttpOnly" in login.headers["set-cookie"]
     assert local.get("/auth/callback",params={"state":"wrong","code":"code"}).status_code==400
     callback=local.get("/auth/callback",params={"state":state,"code":"code"},follow_redirects=False)
     assert callback.status_code==303
+    assert callback.headers["location"] == redirect
     assert "private-token" not in str(callback.headers)
     me=local.get("/auth/me").json()
     assert me["username"]=="cidadao" and "private-token" not in str(me)
@@ -114,6 +119,23 @@ def test_oauth_session(local, monkeypatch):
     assert all(cookie not in local.cookies for cookie in ("session", "session.sig", sec.SESSION_COOKIE))
     assert local.get("/auth/me").status_code==401
     assert local.get("/auth/callback",params={"state":state,"code":"code"}).status_code==400
+
+
+def test_login_rejects_external_destination(local):
+    response = local.get("/auth/login", params={"destination": "https://example.org"})
+    assert response.status_code == 400
+    assert not sec.PENDING
+
+
+@pytest.mark.parametrize("origin,status", [("http://localhost:3000", 200), ("http://localhost:3001", 400)])
+def test_grafana_preflight(origin, status):
+    from backend.main import app
+    response = TestClient(app).options("/routes/compare", headers={
+        "Origin": origin, "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type,x-csrf-token",
+    })
+    assert response.status_code == status
+    assert response.headers.get("access-control-allow-origin") == (origin if status == 200 else None)
 
 
 def test_real_api_guards():

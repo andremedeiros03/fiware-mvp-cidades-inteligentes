@@ -17,6 +17,7 @@ STATE_COOKIE = "nst_oauth_state"
 KEYROCK_WEB_COOKIES = ("session", "session.sig")
 LOCK = RLock()
 PENDING = {}
+LOGIN_DESTINATIONS = {"frontend": "http://localhost:5173/", "grafana": "http://localhost:3000/d/natal-reposicao"}
 SESSIONS = {}
 STATE_TTL = 300
 SESSION_TTL = 3600
@@ -82,7 +83,7 @@ def lookup(token, method=None, resource=None):
 def cleanup():
     now = time.monotonic()
     for key in list(PENDING):
-        if PENDING[key] <= now:
+        if PENDING[key][0] <= now:
             del PENDING[key]
     for key in list(SESSIONS):
         if SESSIONS[key]["expires"] <= now:
@@ -148,14 +149,16 @@ def revoke(tokens):
 
 
 @router.get("/login")
-def login():
+def login(destination: str = "frontend"):
+    if destination not in LOGIN_DESTINATIONS:
+        raise HTTPException(400, "Destino de login invalido.")
     _, client, _, redirect = settings()
     state = secrets.token_urlsafe(32)
     with LOCK:
         cleanup()
         if len(PENDING) >= MAX_ENTRIES:
             raise HTTPException(503, "Muitas autenticacoes pendentes.")
-        PENDING[state] = time.monotonic() + STATE_TTL
+        PENDING[state] = (time.monotonic() + STATE_TTL, destination)
     # Keep the authorization page and app on the same browser host so logout
     # can expire Keyrock's localhost cookies. Ports do not scope cookies.
     url = "http://localhost:3005/oauth2/authorize?" + urlencode({"response_type": "code", "client_id": client, "redirect_uri": redirect, "state": state})
@@ -171,7 +174,8 @@ def callback(request: Request, state: str = "", code: str = "", error: str = "")
         raise HTTPException(400, "Estado OAuth invalido.")
     with LOCK:
         cleanup()
-        if PENDING.pop(state, None) is None:
+        pending = PENDING.pop(state, None)
+        if pending is None:
             raise HTTPException(400, "Estado OAuth expirado ou ja utilizado.")
     if error or not code:
         raise HTTPException(400, "Autorizacao OAuth nao concluida.")
@@ -203,7 +207,7 @@ def callback(request: Request, state: str = "", code: str = "", error: str = "")
     except HTTPException:
         revoke(tokens)
         raise
-    response = RedirectResponse("http://localhost:5173/", status_code=303)
+    response = RedirectResponse(LOGIN_DESTINATIONS[pending[1]], status_code=303)
     response.delete_cookie(STATE_COOKIE, path="/auth/callback")
     response.set_cookie(SESSION_COOKIE, sid, max_age=ttl, httponly=True, secure=False, samesite="lax", path="/")
     return no_store(response)

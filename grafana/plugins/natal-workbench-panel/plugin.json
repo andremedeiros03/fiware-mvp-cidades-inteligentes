@@ -1,0 +1,24 @@
+{
+  "type": "panel",
+  "name": "Natal Smart Traffic",
+  "id": "natal-workbench-panel",
+  "info": {
+    "description": "Rotas, assistente e diagnóstico do Natal Smart Traffic",
+    "author": {
+      "name": "Natal Smart Traffic"
+    },
+    "keywords": [
+      "traffic"
+    ],
+    "version": "1.0.0",
+    "updated": "2026-12-17",
+    "logos": {
+      "small": "logo.svg",
+      "large": "logo.svg"
+    }
+  },
+  "dependencies": {
+    "grafanaDependency": ">=12.0.0",
+    "plugins": []
+  }
+}
