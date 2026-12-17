@@ -7,6 +7,35 @@ System.register(["react", "@grafana/data"], function (exports) {
     ];
     const routeLabels = {shortest: "Menor distância", reference: "Referência", dynamic: "Dinâmica"};
     const number = new Intl.NumberFormat("pt-BR", {maximumFractionDigits: 2});
+    const observationTime = new Intl.DateTimeFormat("pt-BR", {
+        dateStyle: "short", timeStyle: "short", timeZone: "America/Fortaleza"
+    });
+
+    function routeResult(h, route) {
+        const {dynamic, reference} = route.routes;
+        const samePath = !route.route_changed;
+        const timestamp = new Date(route.observation_timestamps?.[0]);
+        const summary = samePath
+            ? dynamic.monitored_edges === 0
+                ? "A rota dinâmica coincidiu com a referência. Nenhum trecho desse caminho tinha velocidade observada, então a estimativa usou as velocidades de referência."
+                : "A rota dinâmica coincidiu com a referência mesmo após aplicar as velocidades observadas nos trechos monitorados."
+            : "A rota dinâmica escolheu um caminho diferente do traçado de referência.";
+        const columns = ["Alternativa", "Distância (m)", "Tempo de referência (s)", "Tempo estimado (s)", "Distância com velocidade observada"];
+        return h("section", {"aria-label": "Resultado da comparação", style: {overflowX: "auto"}},
+            h("p", null, summary),
+            h("p", null, `Economia da rota dinâmica: ${number.format(route.time_saved_s)} s frente à rota de referência, avaliando ambas com os mesmos dados de tráfego.`),
+            h("p", null, `Velocidades observadas aplicadas em ${number.format(route.coverage.updated_edges)} de ${number.format(route.coverage.total_edges)} arestas da malha.`),
+            !Number.isNaN(timestamp.getTime()) && h("p", null, `Instantâneo do simulador: ${observationTime.format(timestamp)} (Fortaleza).`),
+            samePath && dynamic.reference_time_s !== dynamic.dynamic_time_s &&
+                h("p", null, `Nesse traçado, a estimativa passou de ${number.format(reference.reference_time_s)} s para ${number.format(dynamic.dynamic_time_s)} s.`),
+            h("table", null, h("thead", null, h("tr", null, ...columns.map(title => h("th", {key: title, scope: "col"}, title)))),
+                h("tbody", null, ...Object.entries(route.routes).map(([key, value]) => h("tr", {key},
+                    h("th", {scope: "row"}, routeLabels[key] || key),
+                    h("td", null, number.format(value.distance_m)),
+                    h("td", null, number.format(value.reference_time_s)),
+                    h("td", null, number.format(value.dynamic_time_s)),
+                    h("td", null, `${number.format(value.monitored_distance_m)} m (${number.format(value.monitored_distance_pct)}%)`))))));
+    }
 
     function mercator([longitude, latitude]) {
         return [(longitude + 180) / 360, (1 - Math.asinh(Math.tan(latitude * Math.PI / 180)) / Math.PI) / 2];
@@ -226,13 +255,7 @@ System.register(["react", "@grafana/data"], function (exports) {
                     style: {display: "flex", gap: 12, marginBottom: 8}}, h("legend", null, name),
                     field("Latitude", key, "latitude", "-lat", 90), field("Longitude", key, "longitude", "-lon", 180))),
                 button("Comparar rotas", {type: "submit"}),
-                route && h("div", null,
-                    h("p", null, "Economia da rota dinâmica: " + number.format(route.time_saved_s) + " s"),
-                    h("table", null, h("thead", null, h("tr", null, ...["Alternativa", "Distância (m)", "Tempo com tráfego (s)"].map(
-                        title => h("th", {key: title, scope: "col"}, title)))),
-                    h("tbody", null, ...Object.entries(route.routes).map(([key, value]) => h("tr", {key},
-                        h("th", {scope: "row"}, routeLabels[key] || key),
-                        h("td", null, number.format(value.distance_m)), h("td", null, number.format(value.dynamic_time_s)))))))),
+                route && routeResult(h, route)),
             h("form", {onSubmit: chat}, h("h3", null, "Assistente de mobilidade"),
                 h("label", null, "Pergunta sobre o tráfego simulado",
                     h("textarea", {name: "question", required: true, maxLength: 4000, rows: 2,
