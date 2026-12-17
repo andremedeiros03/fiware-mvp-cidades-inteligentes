@@ -8,6 +8,41 @@ System.register(["react", "@grafana/data"], function (exports) {
     const routeLabels = {shortest: "Menor distância", reference: "Referência", dynamic: "Dinâmica"};
     const number = new Intl.NumberFormat("pt-BR", {maximumFractionDigits: 2});
 
+    function mercator([longitude, latitude]) {
+        return [(longitude + 180) / 360, (1 - Math.asinh(Math.tan(latitude * Math.PI / 180)) / Math.PI) / 2];
+    }
+
+    function mapViewport(west, south, east, north, width, height) {
+        const [left, top] = mercator([west, north]);
+        const [right, bottom] = mercator([east, south]);
+        const padding = 28;
+        const scale = Math.min((width - 2 * padding) / (right - left), (height - 2 * padding) / (bottom - top));
+        const x0 = (left + right) / 2 - width / (2 * scale);
+        const y0 = (top + bottom) / 2 - height / (2 * scale);
+        const zoom = Math.max(0, Math.min(19, Math.round(Math.log2(scale / 256))));
+        const count = 2 ** zoom;
+        const tiles = [];
+        for (let y = Math.max(0, Math.floor(y0 * count)); y < Math.min(count, Math.ceil((y0 + height / scale) * count)); y++) {
+            for (let x = Math.floor(x0 * count); x < Math.ceil((x0 + width / scale) * count); x++) {
+                const wrapped = (x + count) % count;
+                tiles.push({key: zoom + "/" + x + "/" + y,
+                    href: "https://tile.openstreetmap.org/" + zoom + "/" + wrapped + "/" + y + ".png",
+                    x: (x / count - x0) * scale, y: (y / count - y0) * scale, width: scale / count, height: scale / count});
+            }
+        }
+        return {
+            tiles,
+            project: point => {
+                const [x, y] = mercator(point);
+                return [(x - x0) * scale, (y - y0) * scale];
+            },
+            unproject: (x, y) => ({
+                latitude: (Math.atan(Math.sinh(Math.PI * (1 - 2 * (y0 + y / scale)))) * 180 / Math.PI).toFixed(6),
+                longitude: ((x0 + x / scale) * 360 - 180).toFixed(6)
+            })
+        };
+    }
+
     function RouteMap({coverage, corridors, selection, route, onPick}) {
         const h = React.createElement;
         const boundary = coverage?.features.find(item => item.properties.kind === "routing");
@@ -17,11 +52,8 @@ System.register(["react", "@grafana/data"], function (exports) {
         const [west, south, east, north] = vertices.reduce(([w, s, e, n], [lon, lat]) =>
             [Math.min(w, lon), Math.min(s, lat), Math.max(e, lon), Math.max(n, lat)],
         [Infinity, Infinity, -Infinity, -Infinity]);
-        const width = 720, height = 370, pad = 28;
-        const longitudeScale = Math.cos((south + north) * Math.PI / 360);
-        const scale = Math.min((width - 2 * pad) / ((east - west) * longitudeScale), (height - 2 * pad) / (north - south));
-        const project = ([lon, lat]) => [width / 2 + (lon - (west + east) / 2) * longitudeScale * scale,
-            height / 2 - (lat - (south + north) / 2) * scale];
+        const width = 720, height = 370;
+        const {tiles, project, unproject} = mapViewport(west, south, east, north, width, height);
         function pick(event) {
             if (!onPick) return;
             const svg = event.currentTarget.ownerSVGElement;
@@ -31,8 +63,7 @@ System.register(["react", "@grafana/data"], function (exports) {
             pointer.x = event.clientX;
             pointer.y = event.clientY;
             const {x, y} = pointer.matrixTransform(matrix.inverse());
-            onPick({latitude: ((north + south) / 2 + (height / 2 - y) / scale).toFixed(6),
-                longitude: ((east + west) / 2 + (x - width / 2) / (scale * longitudeScale)).toFixed(6)});
+            onPick(unproject(x, y));
         }
         const linePath = coordinates => coordinates.map((point, i) => `${i ? "L" : "M"}${project(point).join(",")}`).join(" ");
         const geometryPath = item => {
@@ -53,16 +84,19 @@ System.register(["react", "@grafana/data"], function (exports) {
         return h("figure", {style: {margin: "0 0 12px", maxWidth: 780}},
             h("svg", {viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": "Mapa da área coberta pelo roteamento em Natal",
                 style: {display: "block", width: "100%", background: "#0c1421", borderRadius: 8}},
-                h("path", {d: path, fill: "#173952", fillRule: "evenodd", stroke: "#72b7ef", strokeWidth: 2,
+                ...tiles.map(tile => h("image", {...tile, pointerEvents: "none"})),
+                h("path", {d: path, fill: "#2778b7", fillOpacity: 0.22, fillRule: "evenodd", stroke: "#1761a0", strokeWidth: 2,
                     pointerEvents: "fill", style: {cursor: onPick ? "crosshair" : undefined}, onClick: pick}),
                 ...(corridors?.features || []).map((feature, i) => h("path", {key: `road-${i}`, d: geometryPath(feature),
-                    fill: "none", stroke: "#6896b2", strokeWidth: 1.5, pointerEvents: "none"})),
+                    fill: "none", stroke: "#245780", strokeWidth: 1.5, pointerEvents: "none"})),
                 ...routeFeatures.map((feature, i) => h("path", {key: `route-${i}`, d: geometryPath(feature),
                     fill: "none", stroke: "#f9ca62", strokeWidth: 4, strokeLinecap: "round", pointerEvents: "none"})),
                 marker("Origem", selection.origin, "#78e3b5"), marker("Destino", selection.destination, "#ff9d9d"),
-                h("text", {x: 20, y: 32, fill: "#ecf4fc", fontSize: 15}, "↑ N")),
+                h("text", {x: 20, y: 32, fill: "#223241", stroke: "#fff", strokeWidth: 3, paintOrder: "stroke", fontSize: 15}, "↑ N")),
             h("figcaption", {style: {paddingTop: 6}}, "Azul: área de roteamento e vias monitoradas. Verde: origem. Rosa: destino.",
-                route ? " Amarelo: rota dinâmica." : "", " Geometria © OpenStreetMap contributors."));
+                route ? " Amarelo: rota dinâmica." : "", " ",
+                h("a", {href: "https://www.openstreetmap.org/copyright", target: "_blank", rel: "noopener"},
+                    "© OpenStreetMap contributors")));
     }
 
     async function request(path, options = {}) {
